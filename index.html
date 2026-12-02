@@ -49135,9 +49135,9 @@ function SopPage() {
       e2('div', { style: ttl }, '📦 Prosedur Info ke Admin bahwa ada PO'),
       steps([
         'Tulis keterangan di catatan penjual: singkat, padat, jelas — "PROSES - install / upgrade / perlu FP...?"',
-        'Chat Ratih: "Orderan inv no xxx." — cukup sampai sini, tidak perlu klik pickup.',
+        'Chat admin online: "Orderan inv no xxx." — cukup sampai sini, tidak perlu klik pickup.',
         'Admin proses dan kerjakan sisanya.',
-        'Admin Dini tulis invoice number di catatan penjual.',
+        'Admin tulis invoice number di catatan penjual.',
         'Sales wajib cek jam 14.00 & 17.00 — follow-up ke Admin untuk yang belum terkirim.',
       ])
     ),
@@ -49169,6 +49169,7 @@ function SopPage() {
     e2('div', { style: card },
       e2('div', { style: ttl }, '📝 Request Faktur Pajak'),
       steps([
+        'Sales wajib isi Request FP di Desty, agar admin tau.',
         e2('span', null, 'Sales wajib isi form berikut (foto NPWP, nama NPWP online, no. inv PO, nama toko online):', e2('br', null),
           e2('a', { href: 'https://docs.google.com/forms/d/e/1FAIpQLScdEQ8GM5VFnUV9HXZ3PkL5DfVr_JbNqY6MtMLDl-0cpl6jzw/viewform', target: '_blank', rel: 'noopener noreferrer', style: link },
             'Form Request Faktur Pajak →')),
