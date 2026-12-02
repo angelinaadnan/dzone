@@ -49217,16 +49217,34 @@ function BuatFPPage() {
           ? '✅ Selesai ' + job.successCount + '/' + job.total + ' sukses'
           : '⚠️ ' + job.successCount + '/' + job.total + ' sukses'),
       (job.results || []).map(function(r, i) {
+        var labelStyle = { color: 'var(--muted)', display: 'inline-block', minWidth: 130 };
+        var okStyle    = { color: '#16a34a' };
+        var warnStyle  = { color: '#f59e0b' };
+        var coretaxLabel = r.coretaxStatus === 'approved' ? 'sudah ada ✅'
+                         : r.coretaxStatus === 'created'  ? 'sudah ada (tanda tangan) ✅'
+                         : 'baru diterbitkan ✅';
         return e2('div', { key: i, style: { borderTop: i > 0 ? '1px solid var(--border)' : 'none', paddingTop: i > 0 ? 12 : 0, marginTop: i > 0 ? 12 : 0 } },
-          e2('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
+          e2('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: r.success ? 8 : 0 } },
             e2('span', { style: { fontWeight: 600 } }, r.siNumber),
-            e2('span', { style: { background: r.success ? 'rgba(22,163,74,.12)' : 'rgba(239,68,68,.12)', color: r.success ? '#16a34a' : '#ef4444', borderRadius: 5, padding: '2px 8px', fontSize: 12 } },
-              r.success ? 'Sukses' : 'Gagal'),
-            r.fpNumber && e2('span', { style: { fontSize: 13, color: 'var(--muted)' } }, 'FP: ' + r.fpNumber),
-            r.driveLink && e2('a', { href: r.driveLink, target: '_blank', rel: 'noopener noreferrer',
-              style: { fontSize: 12, color: 'var(--accent)' } }, '📂 Drive')
+            e2('span', { style: { background: r.success ? 'rgba(22,163,74,.12)' : r.skipped ? 'rgba(99,102,241,.12)' : 'rgba(239,68,68,.12)', color: r.success ? '#16a34a' : r.skipped ? '#6366f1' : '#ef4444', borderRadius: 5, padding: '2px 8px', fontSize: 12 } },
+              r.success ? 'Sukses' : r.skipped ? 'Skip' : 'Gagal'),
+            r.fpNumber && e2('span', { style: { fontSize: 13, color: 'var(--muted)' } }, 'FP: ' + r.fpNumber)
           ),
-          r.log && e2('pre', { style: { margin: '8px 0 0', fontSize: 11, color: 'var(--muted)', background: 'var(--bg)', borderRadius: 5, padding: '8px 10px', overflowX: 'auto', maxHeight: 120, whiteSpace: 'pre-wrap', wordBreak: 'break-all' } }, r.log)
+          r.skipped && e2('div', { style: { fontSize: 12, color: 'var(--muted)' } }, 'FP sudah ada di Accurate — tidak perlu proses ulang'),
+          r.success && e2('div', { style: { fontSize: 12, display: 'flex', flexDirection: 'column', gap: 5 } },
+            e2('div', null, e2('span', { style: labelStyle }, 'Coretax'), ': ', e2('span', { style: okStyle }, coretaxLabel)),
+            e2('div', null, e2('span', { style: labelStyle }, 'Drive upload'), ': ',
+              r.driveLink
+                ? e2('a', { href: r.driveLink, target: '_blank', rel: 'noopener noreferrer', style: { color: '#16a34a' } }, 'belum ada - sudah di upload ✅')
+                : e2('span', { style: warnStyle }, 'gagal ⚠️')),
+            e2('div', null, e2('span', { style: labelStyle }, 'Accurate update'), ': ',
+              e2('span', { style: r.accurateUpdated ? okStyle : warnStyle },
+                r.accurateUpdated ? 'belum ada - sudah di update ✅' : 'gagal ⚠️')),
+            e2('div', null, e2('span', { style: labelStyle }, 'Sheets log'), ': ',
+              e2('span', { style: r.sheetsWritten ? okStyle : warnStyle },
+                r.sheetsWritten ? 'belum ada - sudah di update ✅' : 'gagal ⚠️'))
+          ),
+          !r.success && !r.skipped && r.error && e2('div', { style: { fontSize: 12, color: '#ef4444', marginTop: 4 } }, r.error)
         );
       })
     )
