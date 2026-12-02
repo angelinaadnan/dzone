@@ -4929,7 +4929,7 @@ function App() {
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
     .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })())
     .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
-    .concat([{ id: 'sop', icon: '📋', label: 'SOP' }]);
+    .concat(['courier','technician'].includes(role) ? [] : [{ id: 'sop', icon: '📋', label: 'SOP' }]);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
