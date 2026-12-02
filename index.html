@@ -493,7 +493,8 @@ var USER_ACCOUNTS = [
   name: 'Admin Corp',
   role: 'admin',
   password: 'admincorp01',
-  doc_pi: true
+  doc_pi: true,
+  disabled: true
 }, {
   name: 'Admin Ratih',
   role: 'admin',
@@ -509,9 +510,10 @@ var USER_ACCOUNTS = [
 {
   name: 'Admin Pembelian',
   role: 'admin_pembelian',
-  password: 'adminbeli03'
+  password: 'adminbeli03',
+  doc_pi: true
 }, {
-  name: 'Admin Online',
+  name: 'Admin OL Dinda',
   role: 'admin_online',
   password: 'adminol04',
   doc_pi: true
@@ -618,7 +620,8 @@ var USER_ACCOUNTS = [
 }, {
   name: 'MAHESA',
   role: 'technician',
-  password: 'mahesa25'
+  password: 'mahesa25',
+  disabled: true
 },
 // Cabang — PS
 {
@@ -2215,6 +2218,10 @@ function App() {
     _useStateKpi2 = _slicedToArray(_useStateKpi, 2),
     kpiOpen = _useStateKpi2[0],
     setKpiOpen = _useStateKpi2[1];
+  var _useStateFp = useState(false),
+    _useStateFp2 = _slicedToArray(_useStateFp, 2),
+    fpOpen = _useStateFp2[0],
+    setFpOpen = _useStateFp2[1];
   var purchaseOrdersRef = React.useRef(purchaseOrders);
   React.useEffect(function () {
     purchaseOrdersRef.current = purchaseOrders;
@@ -4920,8 +4927,8 @@ function App() {
     .concat(_baseNav.slice(_kpiEnd))
     .concat(accurateSection)
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
-    .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })())
-    .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: 'buat_fp', icon: '🧾', label: 'Buat FP' }] : []);
+    .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })())
+    .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : []);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -4980,11 +4987,12 @@ function App() {
   }, navItems.filter(function(n) {
     if (n._inSection === 'accurate') return accurateOpen;
     if (n._inSection === 'kpi') return kpiOpen;
+    if (n._inSection === 'fp') return fpOpen;
     return true;
   }).map(function (n) {
     if (n._section) {
-      var isOpen = n.id === '_section_accurate' ? accurateOpen : n.id === '_section_kpi' ? kpiOpen : true;
-      var toggleFn = n.id === '_section_accurate' ? function() { setAccurateOpen(function(v) { return !v; }); } : n.id === '_section_kpi' ? function() { setKpiOpen(function(v) { return !v; }); } : null;
+      var isOpen = n.id === '_section_accurate' ? accurateOpen : n.id === '_section_kpi' ? kpiOpen : n.id === '_section_fp' ? fpOpen : true;
+      var toggleFn = n.id === '_section_accurate' ? function() { setAccurateOpen(function(v) { return !v; }); } : n.id === '_section_kpi' ? function() { setKpiOpen(function(v) { return !v; }); } : n.id === '_section_fp' ? function() { setFpOpen(function(v) { return !v; }); } : null;
       return /*#__PURE__*/React.createElement("div", {
         key: n.id,
         onClick: toggleFn,
@@ -5408,7 +5416,7 @@ function App() {
     userName: userName,
     role: role,
     demoMode: demoMode
-  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), ACCURATE_USERS.includes(userName) && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
+  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), ACCURATE_USERS.includes(userName) && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
     order: selectedOrder,
     onClose: function onClose() {
       return setSelectedOrder(null);
@@ -14868,7 +14876,7 @@ function LoginScreen(_ref99) {
   var handleLogin = function handleLogin() {
     var u = username.trim();
     var acc = USER_ACCOUNTS.find(function (a) {
-      return a.name.toLowerCase() === u.toLowerCase() && a.password === password;
+      return !a.disabled && a.name.toLowerCase() === u.toLowerCase() && a.password === password;
     });
     if (!acc) {
       setError('Nama atau password salah.');
@@ -49134,8 +49142,8 @@ function BuatFPPage() {
     var invoices = rows.map(function(s) { return s.trim().toUpperCase(); }).filter(Boolean);
     if (!invoices.length) { setErrMsg('Isi minimal 1 no invoice.'); return; }
     for (var i = 0; i < invoices.length; i++) {
-      if (!/^SI\.\d{4}\.\d{2}\.\d{5}$/.test(invoices[i])) {
-        setErrMsg('Format no invoice salah: ' + invoices[i] + '\nHarus: SI.YYYY.MM.XXXXX'); return;
+      if (!/^(SI\.\d{4}\.\d{2}\.\d{5}|CN\d{4}-\d+)$/.test(invoices[i])) {
+        setErrMsg('Format no invoice salah: ' + invoices[i] + '\nHarus: SI.YYYY.MM.XXXXX atau CN2026-208'); return;
       }
     }
     setErrMsg('');
@@ -49221,6 +49229,366 @@ function BuatFPPage() {
           r.log && e2('pre', { style: { margin: '8px 0 0', fontSize: 11, color: 'var(--muted)', background: 'var(--bg)', borderRadius: 5, padding: '8px 10px', overflowX: 'auto', maxHeight: 120, whiteSpace: 'pre-wrap', wordBreak: 'break-all' } }, r.log)
         );
       })
+    )
+  );
+}
+
+// ─── RevisiFPPage ─────────────────────────────────────────────────────────────
+// Tab "Request": admin kirim request revisi
+// Tab "Daftar" : Gita lihat list, isi no FP baru → auto-update Accurate
+function RevisiFPPage() {
+  var e2 = React.createElement;
+  var FP_CONNECTOR = RKP_CONNECTOR;
+  var FP_KEY       = RKP_API_KEY;
+  var userName = (function() { try { return JSON.parse(localStorage.getItem('orderflow_session') || '{}').name || 'unknown'; } catch(_) { return 'unknown'; } })();
+
+  var _tab = React.useState('request'); var tab = _tab[0]; var setTab = _tab[1];
+
+  // ── Tab Request ──
+  var _inv  = React.useState(''); var invNo  = _inv[0];  var setInvNo  = _inv[1];
+  var _ofp  = React.useState(''); var oldFP  = _ofp[0];  var setOldFP  = _ofp[1];
+  var _note = React.useState(''); var notes  = _note[0]; var setNotes  = _note[1];
+  var _rSt  = React.useState('idle'); var rSt = _rSt[0]; var setRSt = _rSt[1];
+  var _rMsg = React.useState(''); var rMsg = _rMsg[0]; var setRMsg = _rMsg[1];
+
+  // ── Tab Daftar ──
+  var _list   = React.useState(null); var list   = _list[0];   var setList   = _list[1];
+  var _lLoad  = React.useState(false); var lLoad = _lLoad[0];  var setLLoad  = _lLoad[1];
+  var _lErr   = React.useState(''); var lErr   = _lErr[0];     var setLErr   = _lErr[1];
+  var _filter = React.useState('pending'); var filter = _filter[0]; var setFilter = _filter[1];
+  // Per-row: { [id]: { newFp, saving, done, err, accurateOk } }
+  var _rows = React.useState({}); var rowState = _rows[0]; var setRowState = _rows[1];
+
+  var cardStyle  = { background: 'var(--card)', borderRadius: 10, padding: '20px 24px', marginBottom: 16, boxShadow: '0 1px 4px rgba(0,0,0,.08)' };
+  var labelStyle = { fontSize: 12, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: .5, marginBottom: 4 };
+  var inputStyle = { width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg)', color: 'var(--fg)', fontSize: 14, boxSizing: 'border-box' };
+  var btnPrimary = { background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 7, padding: '9px 20px', fontWeight: 600, cursor: 'pointer', fontSize: 13 };
+  var btnSmall   = { border: 'none', borderRadius: 6, padding: '6px 14px', fontWeight: 600, cursor: 'pointer', fontSize: 12 };
+
+  // ── Load list (dipakai dua tab) ──
+  var _allList = React.useState(null); var allList = _allList[0]; var setAllList = _allList[1];
+  var _allLoad = React.useState(false); var allLoad = _allLoad[0]; var setAllLoad = _allLoad[1];
+
+  function loadAll() {
+    setAllLoad(true);
+    fetch(FP_CONNECTOR + '/api/coretax/revisi-requests?status=all', { headers: { 'X-API-Key': FP_KEY } })
+      .then(function(r) { return r.json(); })
+      .then(function(d) { var rows = d.data || []; setAllList(rows); setAllLoad(false);
+        // filter juga untuk tab daftar
+        if (filter === 'all') setList(rows);
+        else setList(rows.filter(function(r) { return r.status === filter; }));
+      })
+      .catch(function(err) { setAllLoad(false); });
+  }
+
+  function loadList(st) {
+    setLLoad(true); setLErr('');
+    fetch(FP_CONNECTOR + '/api/coretax/revisi-requests?status=' + (st || filter), { headers: { 'X-API-Key': FP_KEY } })
+      .then(function(r) { return r.json(); })
+      .then(function(d) { setList(d.data || []); setLLoad(false); })
+      .catch(function(err) { setLErr(err.message); setLLoad(false); });
+  }
+
+  // Load semua request saat mount (untuk mini-list di tab Request)
+  React.useEffect(function() { loadAll(); }, []);
+  React.useEffect(function() { if (tab === 'daftar') loadList(filter); }, [tab, filter]);
+
+  // ── Submit request ──
+  function handleSubmitRequest() {
+    var inv = invNo.trim().toUpperCase();
+    if (!inv || !/^(SI\.\d{4}\.\d{2}\.\d{5}|CN\d{4}-\d+)$/.test(inv)) { setRMsg('Format no invoice salah. Harus: SI.YYYY.MM.XXXXX atau CN2026-208'); return; }
+    if (!notes.trim()) { setRMsg('Isi keterangan / detail revisi.'); return; }
+    setRSt('loading'); setRMsg('');
+    fetch(FP_CONNECTOR + '/api/coretax/revisi-request', {
+      method: 'POST',
+      headers: { 'X-API-Key': FP_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invoiceNo: inv, originalFp: oldFP.trim(), notes: notes.trim(), requestedBy: userName }),
+      signal: AbortSignal.timeout(15000),
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (!d.ok) throw new Error(d.error || 'Gagal');
+        setRSt('done'); setInvNo(''); setOldFP(''); setNotes('');
+        loadAll();
+      })
+      .catch(function(err) { setRMsg(err.message); setRSt('error'); });
+  }
+
+  // ── Gita: tandai selesai + update Accurate ──
+  function handleComplete(item) {
+    var rs = rowState[item.id] || {};
+    var newFp = (rs.newFp || '').trim();
+    if (!newFp) { setRowState(function(s) { return Object.assign({}, s, { [item.id]: Object.assign({}, rs, { err: 'Isi no FP baru dulu' }) }); }); return; }
+    setRowState(function(s) { return Object.assign({}, s, { [item.id]: Object.assign({}, rs, { saving: true, err: '' }) }); });
+    fetch(FP_CONNECTOR + '/api/coretax/revisi-requests/' + item.id, {
+      method: 'PATCH',
+      headers: { 'X-API-Key': FP_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newFpNumber: newFp, completedBy: userName }),
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (!d.ok) throw new Error(d.error || 'Gagal');
+        setRowState(function(s) { return Object.assign({}, s, { [item.id]: { newFp: newFp, done: true, accurateOk: d.accurateUpdated, accurateMsg: d.accurateMsg } }); });
+        // Reload list
+        setTimeout(function() { loadList(filter); }, 800);
+      })
+      .catch(function(err) {
+        setRowState(function(s) { return Object.assign({}, s, { [item.id]: Object.assign({}, rs, { saving: false, err: err.message }) }); });
+      });
+  }
+
+  // ── Tabs ──
+  var tabBtnStyle = function(active) {
+    return { padding: '8px 20px', fontWeight: active ? 700 : 500, border: 'none', borderBottom: active ? '2px solid var(--accent)' : '2px solid transparent', background: 'transparent', color: active ? 'var(--accent)' : 'var(--muted)', cursor: 'pointer', fontSize: 14 };
+  };
+
+  return e2('div', { style: { maxWidth: 820, margin: '0 auto', padding: '24px 16px' } },
+    e2('h2', { style: { margin: '0 0 4px', fontSize: 20, fontWeight: 700 } }, '🔄 Revisi Faktur Pajak'),
+    e2('div', { style: { background: 'rgba(99,102,241,.08)', border: '1px solid rgba(99,102,241,.25)', borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 13 } },
+      e2('span', { style: { fontWeight: 700, color: 'var(--accent)' } }, '📅 Jadwal pengerjaan: tanggal 1 dan 15 tiap bulan'),
+      e2('br', null),
+      e2('span', { style: { color: 'var(--muted)' } }, 'Kirim request kapan saja → bagian tax (Gita) akan proses di tanggal berikutnya → no FP baru otomatis masuk ke Accurate.')
+    ),
+
+    // Tab selector
+    e2('div', { style: { display: 'flex', borderBottom: '1px solid var(--border)', marginBottom: 24 } },
+      e2('button', { style: tabBtnStyle(tab === 'request'), onClick: function() { setTab('request'); setRSt('idle'); setRMsg(''); } }, '📝 Request Revisi'),
+      e2('button', { style: tabBtnStyle(tab === 'daftar'),  onClick: function() { setTab('daftar'); } }, '📋 Daftar Revisi')
+    ),
+
+    // ═══ TAB REQUEST ═══
+    tab === 'request' && e2('div', null,
+      rSt === 'done'
+        ? e2('div', { style: { background: 'rgba(22,163,74,.08)', border: '1px solid #16a34a', borderRadius: 8, padding: '16px 20px', textAlign: 'center' } },
+            e2('div', { style: { fontSize: 22, marginBottom: 6 } }, '✅'),
+            e2('div', { style: { fontWeight: 700, color: '#16a34a' } }, 'Request berhasil dikirim'),
+            e2('div', { style: { fontSize: 13, color: 'var(--muted)', marginTop: 4 } }, 'Gita akan proses pada tgl 1 atau 15 bulan ini.'),
+            e2('button', { style: Object.assign({}, btnPrimary, { marginTop: 16, background: 'var(--muted)' }), onClick: function() { setRSt('idle'); } }, 'Kirim Request Lagi')
+          )
+        : e2('div', null,
+            e2('div', { style: cardStyle },
+              e2('div', { style: { marginBottom: 14 } },
+                e2('div', { style: labelStyle }, 'No Invoice'),
+                e2('input', { style: inputStyle, type: 'text', placeholder: 'SI.2026.11.00855 atau CN2026-208', value: invNo,
+                  onChange: function(ev) { setInvNo(ev.target.value); } })),
+              e2('div', { style: { marginBottom: 14 } },
+                e2('div', { style: labelStyle }, 'No FP Lama (opsional)'),
+                e2('input', { style: inputStyle, type: 'text', placeholder: '04002600501242443', value: oldFP,
+                  onChange: function(ev) { setOldFP(ev.target.value); } })),
+              e2('div', null,
+                e2('div', { style: labelStyle }, 'Detail / Alasan Revisi'),
+                e2('textarea', { style: Object.assign({}, inputStyle, { minHeight: 80, resize: 'vertical' }),
+                  placeholder: 'Contoh: Qty item 1 berubah dari 2 jadi 3, harga satuan tetap. Customer minta revisi karena PO berubah.',
+                  value: notes, onChange: function(ev) { setNotes(ev.target.value); } })
+              )
+            ),
+            rMsg && e2('div', { style: { background: 'rgba(239,68,68,.1)', color: '#ef4444', borderRadius: 7, padding: '10px 14px', marginBottom: 14, fontSize: 13 } }, rMsg),
+            e2('button', {
+              style: Object.assign({}, btnPrimary, rSt === 'loading' ? { opacity: .6, cursor: 'not-allowed' } : {}),
+              disabled: rSt === 'loading', onClick: rSt === 'loading' ? undefined : handleSubmitRequest,
+            }, rSt === 'loading' ? '⏳ Mengirim...' : '📤 Kirim Request Revisi')
+          ),
+
+      // Mini-list semua request (semua user bisa lihat status)
+      e2('div', { style: { marginTop: 32 } },
+        e2('div', { style: { fontWeight: 700, fontSize: 14, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 } },
+          '📋 Semua Request Revisi',
+          allLoad && e2('span', { style: { fontSize: 11, color: 'var(--muted)', fontWeight: 400 } }, '(memuat...)'),
+          !allLoad && e2('button', { style: Object.assign({}, btnSmall, { background: 'var(--bg2)', border: '1px solid var(--border)', fontSize: 11 }), onClick: loadAll }, '🔄')
+        ),
+        (!allList || allList.length === 0) && !allLoad && e2('div', { style: { color: 'var(--muted)', fontSize: 13 } }, 'Belum ada request.'),
+        (allList || []).map(function(item) {
+          var isDone = item.status === 'done';
+          var fmtDate = function(d) { if (!d) return ''; var dt = new Date(d); return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}); };
+          return e2('div', { key: item.id, style: { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 14px', background: 'var(--card)', borderRadius: 8, marginBottom: 8, borderLeft: isDone ? '3px solid #16a34a' : '3px solid #f59e0b', flexWrap: 'wrap' } },
+            e2('div', { style: { flex: 1, minWidth: 0 } },
+              e2('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 3 } },
+                e2('span', { style: { fontWeight: 700, fontSize: 13 } }, item.invoice_no),
+                e2('span', { style: { background: isDone ? 'rgba(22,163,74,.12)' : 'rgba(245,158,11,.12)', color: isDone ? '#16a34a' : '#b45309', borderRadius: 4, padding: '1px 7px', fontSize: 11, fontWeight: 600 } },
+                  isDone ? '✓ Selesai' : '⏳ Menunggu tgl 1/15'),
+                item.accurate_updated && e2('span', { style: { background: 'rgba(99,102,241,.12)', color: '#6366f1', borderRadius: 4, padding: '1px 7px', fontSize: 11, fontWeight: 600 } }, '✓ FP Updated')
+              ),
+              e2('div', { style: { fontSize: 12, color: 'var(--muted)' } },
+                item.requested_by + ' · ' + fmtDate(item.requested_at),
+                isDone && item.new_fp_number ? ' → FP Baru: ' + item.new_fp_number : ''
+              ),
+              e2('div', { style: { fontSize: 12, color: 'var(--fg)', marginTop: 3, opacity: .75 } }, item.revision_notes.slice(0, 80) + (item.revision_notes.length > 80 ? '…' : ''))
+            )
+          );
+        })
+      )
+    ),
+
+    // ═══ TAB DAFTAR ═══
+    tab === 'daftar' && e2('div', null,
+      // Filter + Refresh
+      e2('div', { style: { display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' } },
+        ['pending','done','all'].map(function(f) {
+          return e2('button', { key: f,
+            style: Object.assign({}, btnSmall, { background: filter === f ? 'var(--accent)' : 'var(--bg2)', color: filter === f ? '#fff' : 'var(--fg)', border: '1px solid var(--border)' }),
+            onClick: function() { setFilter(f); },
+          }, f === 'pending' ? '⏳ Pending' : f === 'done' ? '✅ Selesai' : '📋 Semua');
+        }),
+        e2('button', { style: Object.assign({}, btnSmall, { background: 'var(--bg2)', border: '1px solid var(--border)', marginLeft: 'auto' }), onClick: function() { loadList(filter); } }, '🔄 Refresh')
+      ),
+
+      lLoad && e2('div', { style: { color: 'var(--muted)', fontSize: 13, padding: '16px 0' } }, '⏳ Memuat...'),
+      lErr  && e2('div', { style: { color: '#ef4444', fontSize: 13, marginBottom: 12 } }, '❌ ' + lErr),
+
+      list && list.length === 0 && e2('div', { style: { color: 'var(--muted)', fontSize: 13, padding: '24px 0', textAlign: 'center' } }, 'Tidak ada request' + (filter !== 'all' ? ' ' + filter : '') + '.'),
+
+      list && list.map(function(item) {
+        var rs   = rowState[item.id] || {};
+        var isDone = item.status === 'done' || rs.done;
+        var fmtDate = function(d) { if (!d) return '—'; var dt = new Date(d); return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}) + ' ' + dt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); };
+
+        return e2('div', { key: item.id, style: Object.assign({}, cardStyle, { borderLeft: isDone ? '3px solid #16a34a' : '3px solid #f59e0b' }) },
+          // Header baris
+          e2('div', { style: { display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap', marginBottom: 10 } },
+            e2('div', { style: { fontWeight: 700, fontSize: 15 } }, item.invoice_no),
+            e2('span', { style: { background: isDone ? 'rgba(22,163,74,.12)' : 'rgba(245,158,11,.12)', color: isDone ? '#16a34a' : '#b45309', borderRadius: 5, padding: '2px 8px', fontSize: 11, fontWeight: 600 } },
+              isDone ? '✓ Selesai' : '⏳ Pending'),
+            item.accurate_updated && e2('span', { style: { background: 'rgba(99,102,241,.12)', color: '#6366f1', borderRadius: 5, padding: '2px 8px', fontSize: 11, fontWeight: 600 } }, '✓ FP Updated di Accurate')
+          ),
+
+          // Info
+          e2('div', { style: { fontSize: 13, color: 'var(--muted)', marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: '4px 16px' } },
+            e2('span', null, '🙋 ' + item.requested_by),
+            e2('span', null, '📅 ' + fmtDate(item.requested_at)),
+            item.original_fp && e2('span', null, 'FP Lama: ' + item.original_fp),
+            isDone && item.completed_by && e2('span', null, '✍️ Dikerjakan: ' + item.completed_by + ' · ' + fmtDate(item.completed_at))
+          ),
+
+          // Notes
+          e2('div', { style: { fontSize: 13, background: 'var(--bg)', borderRadius: 6, padding: '8px 12px', marginBottom: 10, whiteSpace: 'pre-wrap', borderLeft: '3px solid var(--border)' } }, item.revision_notes),
+
+          // Sudah selesai — tampil no FP baru
+          isDone && (item.new_fp_number || rs.newFp) && e2('div', { style: { fontSize: 13, fontWeight: 600, color: '#16a34a', marginBottom: 4 } },
+            '✅ No FP Baru: ' + (item.new_fp_number || rs.newFp)
+          ),
+
+          // Belum selesai — form untuk Gita isi no FP baru
+          !isDone && e2('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
+            e2('input', {
+              style: Object.assign({}, inputStyle, { maxWidth: 260, marginBottom: 0 }),
+              type: 'text', placeholder: 'No FP Baru (mis. 04012600501242443)',
+              value: rs.newFp || '',
+              onChange: function(ev) { setRowState(function(s) { return Object.assign({}, s, { [item.id]: Object.assign({}, rs, { newFp: ev.target.value }) }); }); },
+              disabled: rs.saving,
+            }),
+            e2('button', {
+              style: Object.assign({}, btnSmall, { background: '#16a34a', color: '#fff', opacity: rs.saving ? .6 : 1 }),
+              disabled: rs.saving,
+              onClick: function() { handleComplete(item); },
+            }, rs.saving ? '⏳...' : '✅ Tandai Selesai'),
+            rs.err && e2('span', { style: { color: '#ef4444', fontSize: 12 } }, rs.err)
+          ),
+
+          // Accurate update status (setelah save)
+          rs.done && rs.accurateMsg && e2('div', { style: { fontSize: 12, color: rs.accurateOk ? '#16a34a' : '#f59e0b', marginTop: 6 } }, rs.accurateMsg)
+        );
+      })
+    )
+  );
+}
+
+// ─── BatalFPPage ──────────────────────────────────────────────────────────────
+function BatalFPPage() {
+  var e2 = React.createElement;
+  var FP_CONNECTOR = RKP_CONNECTOR;
+  var FP_KEY       = RKP_API_KEY;
+
+  var _fp = React.useState(''); var fpNo = _fp[0]; var setFpNo = _fp[1];
+  var _status = React.useState('idle'); var status = _status[0]; var setStatus = _status[1];
+  var _job = React.useState(null); var job = _job[0]; var setJob = _job[1];
+  var _errMsg = React.useState(''); var errMsg = _errMsg[0]; var setErrMsg = _errMsg[1];
+  var pollRef = React.useRef(null);
+
+  React.useEffect(function() {
+    return function() { if (pollRef.current) clearInterval(pollRef.current); };
+  }, []);
+
+  function startPolling(jobId) {
+    if (pollRef.current) clearInterval(pollRef.current);
+    pollRef.current = setInterval(function() {
+      fetch(FP_CONNECTOR + '/api/coretax/batal-fp/' + jobId, {
+        headers: { 'X-API-Key': FP_KEY },
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          setJob(function(j) { return Object.assign({}, j, { result: data.result }); });
+          if (data.status === 'done' || data.status === 'error') {
+            clearInterval(pollRef.current); pollRef.current = null;
+            if (data.status === 'error' || (data.result && !data.result.success)) {
+              setErrMsg((data.result && data.result.message) || data.error || 'Gagal'); setStatus('error');
+            } else { setStatus('done'); }
+          }
+        })
+        .catch(function(err) { console.warn('[BatalFP] poll error:', err.message); });
+    }, 4000);
+  }
+
+  function handleSubmit() {
+    var fp = fpNo.trim().replace(/\s/g, '');
+    if (!fp || fp.length < 10) { setErrMsg('Isi no FP yang akan dibatalkan.'); return; }
+    setErrMsg(''); setStatus('loading'); setJob(null);
+    fetch(FP_CONNECTOR + '/api/coretax/batal-fp', {
+      method: 'POST',
+      headers: { 'X-API-Key': FP_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fpNumber: fp }),
+    })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (!data.jobId) throw new Error(data.error || 'Server tidak kirim jobId');
+        setJob({ jobId: data.jobId, result: null });
+        startPolling(data.jobId);
+      })
+      .catch(function(err) { setErrMsg(err.message || 'Koneksi gagal'); setStatus('error'); });
+  }
+
+  var cardStyle = { background: 'var(--card)', borderRadius: 10, padding: '20px 24px', marginBottom: 20, boxShadow: '0 1px 4px rgba(0,0,0,.08)' };
+  var labelStyle = { fontSize: 12, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: .5, marginBottom: 4 };
+  var inputStyle = { width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg)', color: 'var(--fg)', fontSize: 14, boxSizing: 'border-box' };
+  var btnDanger = { background: '#ef4444', color: '#fff', border: 'none', borderRadius: 7, padding: '10px 22px', fontWeight: 600, cursor: 'pointer', fontSize: 14 };
+  var isLoading = status === 'loading';
+  var isDone    = status === 'done';
+  var isError   = status === 'error';
+
+  return e2('div', { style: { maxWidth: 700, margin: '0 auto', padding: '24px 16px' } },
+    e2('h2', { style: { margin: '0 0 4px', fontSize: 20, fontWeight: 700 } }, '🚫 Batalkan Faktur Pajak'),
+    e2('p', { style: { margin: '0 0 20px', color: 'var(--muted)', fontSize: 14 } },
+      'Masukkan nomor FP yang akan dibatalkan. Sistem akan membuka Coretax, klik tombol Batal, lalu tanda tangan dokumen pembatalan.'),
+
+    e2('div', { style: cardStyle },
+      e2('div', { style: labelStyle }, 'Nomor FP yang akan dibatalkan'),
+      e2('input', { style: inputStyle, type: 'text', placeholder: '04002600501242443', value: fpNo,
+        onChange: function(ev) { setFpNo(ev.target.value); } }),
+      e2('div', { style: { fontSize: 11, color: 'var(--muted)', marginTop: 6 } },
+        'Contoh: 04002600501242443 — nomor tanpa titik atau strip')
+    ),
+
+    errMsg ? e2('div', { style: { background: 'rgba(239,68,68,.1)', color: '#ef4444', borderRadius: 7, padding: '10px 14px', marginBottom: 16, fontSize: 13, whiteSpace: 'pre-line' } }, errMsg) : null,
+
+    e2('button', {
+      style: Object.assign({}, btnDanger, isLoading ? { opacity: .6, cursor: 'not-allowed' } : {}),
+      onClick: isLoading ? undefined : handleSubmit,
+      disabled: isLoading,
+    }, isLoading ? '⏳ Sedang membatalkan...' : '🚫 Batalkan FP'),
+
+    isLoading && e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20, borderLeft: '3px solid #f59e0b' }) },
+      e2('div', { style: { fontWeight: 600, marginBottom: 8 } }, '⏳ Proses berjalan…'),
+      e2('div', { style: { fontSize: 13, color: 'var(--muted)' } },
+        'Coretax sedang dibuka → cari FP → klik Batal → tanda tangan. Update tiap 4 detik.')
+    ),
+
+    (isDone && job && job.result) && e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20, borderLeft: '3px solid #16a34a' }) },
+      e2('div', { style: { fontWeight: 700, color: '#16a34a', marginBottom: 6 } }, '✅ FP Berhasil Dibatalkan'),
+      e2('div', { style: { fontSize: 14, color: 'var(--muted)' } }, job.result.message || 'Pembatalan sukses')
+    ),
+
+    (isError && job && job.result) && e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20, borderLeft: '3px solid #ef4444' }) },
+      e2('div', { style: { fontWeight: 700, color: '#ef4444', marginBottom: 6 } }, '❌ Gagal Batalkan FP'),
+      e2('div', { style: { fontSize: 13, color: 'var(--muted)', whiteSpace: 'pre-wrap' } }, job.result.message || errMsg)
     )
   );
 }
@@ -50955,12 +51323,13 @@ function DocArchivePage(props) {
     if (!types.length) return null;
 
     function StatCard(s) {
+      var pendingCt    = s.pending_match || 0;
       var completeRate = s.total ? Math.round(s.complete / s.total * 100) : 0;
-      var missingRate  = s.total ? Math.round(s.missing  / s.total * 100) : 0;
-      var barComplete  = s.total ? Math.round(s.complete  / s.total * 100) : 0;
-      var barPartial   = s.total ? Math.round(s.partial   / s.total * 100) : 0;
-      var barMissing   = s.total ? Math.round(s.missing   / s.total * 100) : 0;
-      var barNA        = 100 - barComplete - barPartial - barMissing;
+      var barComplete  = s.total ? Math.round(s.complete    / s.total * 100) : 0;
+      var barPartial   = s.total ? Math.round(s.partial     / s.total * 100) : 0;
+      var barMissing   = s.total ? Math.round(s.missing     / s.total * 100) : 0;
+      var barPending   = s.total ? Math.round(pendingCt     / s.total * 100) : 0;
+      var barNA        = Math.max(0, 100 - barComplete - barPartial - barMissing - barPending);
       var allComplete  = s.complete === s.total;
       return React.createElement('div', { style:{ flex:1, minWidth:200, background:'var(--bg2)', borderRadius:12, padding:'14px 16px', border:'1px solid var(--border)', boxShadow:'0 1px 4px rgba(0,0,0,0.1)' } },
         // Header row
@@ -50971,13 +51340,14 @@ function DocArchivePage(props) {
           ),
           allComplete
             ? React.createElement('span', { style:{ fontSize:11, color:'var(--green)', fontWeight:600 } }, '✓ Semua lengkap')
-            : React.createElement('span', { style:{ fontSize:11, color: missingRate > 50 ? 'var(--red)' : 'var(--amber)', fontWeight:600 } }, missingRate + '% belum')
+            : React.createElement('span', { style:{ fontSize:11, color:'var(--green)', fontWeight:600 } }, completeRate + '% lengkap')
         ),
         // Progress bar
         React.createElement('div', { style:{ height:6, borderRadius:4, background:'var(--bg3)', overflow:'hidden', display:'flex', marginBottom:10 } },
-          barComplete > 0 && React.createElement('div', { style:{ width:barComplete+'%', background:'var(--green)', transition:'width 0.3s' } }),
-          barPartial  > 0 && React.createElement('div', { style:{ width:barPartial+'%',  background:'var(--amber)', transition:'width 0.3s' } }),
-          barMissing  > 0 && React.createElement('div', { style:{ width:barMissing+'%',  background:'var(--red)',   transition:'width 0.3s' } }),
+          barComplete > 0 && React.createElement('div', { style:{ width:barComplete+'%', background:'var(--green)',  transition:'width 0.3s' } }),
+          barPartial  > 0 && React.createElement('div', { style:{ width:barPartial+'%',  background:'var(--amber)',  transition:'width 0.3s' } }),
+          barMissing  > 0 && React.createElement('div', { style:{ width:barMissing+'%',  background:'var(--red)',    transition:'width 0.3s' } }),
+          barPending  > 0 && React.createElement('div', { style:{ width:barPending+'%',  background:'var(--coral)',  transition:'width 0.3s' } }),
           barNA       > 0 && React.createElement('div', { style:{ width:barNA+'%',       background:'var(--text3)', transition:'width 0.3s', opacity:'0.4' } })
         ),
         // Stats row
