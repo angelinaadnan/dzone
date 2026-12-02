@@ -4928,7 +4928,8 @@ function App() {
     .concat(accurateSection)
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
     .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })())
-    .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : []);
+    .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
+    .concat([{ id: 'sop', icon: '📋', label: 'SOP' }]);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -5416,7 +5417,7 @@ function App() {
     userName: userName,
     role: role,
     demoMode: demoMode
-  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), ACCURATE_USERS.includes(userName) && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
+  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), ACCURATE_USERS.includes(userName) && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null), page === 'sop' && /*#__PURE__*/React.createElement(SopPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
     order: selectedOrder,
     onClose: function onClose() {
       return setSelectedOrder(null);
@@ -49092,6 +49093,63 @@ var KAT_LABELS = [
 
 var SKU_CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
 var SKU_API_KEY   = 'dzone-connector-secret-2026';
+
+// ─── SopPage ─────────────────────────────────────────────────────────────────
+function SopPage() {
+  var e2 = React.createElement;
+  var cardStyle = { background: 'var(--card)', borderRadius: 12, padding: '20px 20px', marginBottom: 20, boxShadow: '0 1px 4px rgba(0,0,0,.07)' };
+  var titleStyle = { fontWeight: 700, fontSize: 15, marginBottom: 14, color: 'var(--accent)', letterSpacing: '0.01em' };
+  var stepStyle = { display: 'flex', gap: 10, marginBottom: 10, fontSize: 14, lineHeight: 1.6 };
+  var numStyle = { minWidth: 24, height: 24, borderRadius: '50%', background: 'var(--accent)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0, marginTop: 1 };
+  var noteStyle = { background: 'rgba(var(--accent-rgb,99,102,241),.08)', borderRadius: 8, padding: '12px 14px', fontSize: 13, lineHeight: 1.6, color: 'var(--text2)', marginTop: 4 };
+
+  function steps(list) {
+    return list.map(function(s, i) {
+      return e2('div', { key: i, style: stepStyle },
+        e2('div', { style: numStyle }, i + 1),
+        e2('div', null, s)
+      );
+    });
+  }
+
+  return e2('div', { style: { maxWidth: 680, margin: '0 auto', padding: '24px 16px' } },
+    e2('div', { style: { fontWeight: 800, fontSize: 20, marginBottom: 20 } }, '📋 SOP SALES ONLINE'),
+
+    e2('div', { style: cardStyle },
+      e2('div', { style: titleStyle }, 'Prosedur Sales Info ke Admin bahwa ada PO'),
+      steps([
+        'Sales tulis keterangan di catatan penjual singkat, padat, jelas — "PROSES - install atau upgrade atau perlu FP...?"',
+        'Sales cukup chat Ratih: "Orderan inv no xxx."',
+        'Admin proses... Sales tidak perlu klik pickup.',
+        'Admin yang ada kerjakan sisanya.',
+        'Admin Dini akan tulis invoice number di catatan penjual.',
+        'Sales wajib cek setiap jam 2 dan 5, untuk review mana yang belum terkirim agar follow-up ke Admin.',
+      ])
+    ),
+
+    e2('div', { style: cardStyle },
+      e2('div', { style: titleStyle }, 'Prosedur untuk Request FP'),
+      steps([
+        'Sales cukup tulis "Request FP".',
+        'Sales submit form di link yang akan diinfokan.',
+        'Admin akan proses dan tulis done di sheet.',
+        'Admin akan tulis no invoice setelah buka nota.',
+        'Sales bisa crosscek untuk invoice nota tersebut dan minta FP-nya.',
+      ])
+    ),
+
+    e2('div', { style: cardStyle },
+      e2('div', { style: { fontWeight: 700, fontSize: 14, marginBottom: 8 } }, '📧 Pertanyaan Faktur Pajak'),
+      e2('div', { style: noteStyle },
+        'Untuk pertanyaan Faktur Pajak, langsung email ke ',
+        e2('b', null, 'acc.anugerahdigitallestari@gmail.com'),
+        ' dengan melampirkan Invoice Number-nya.',
+        e2('br', null),
+        e2('span', { style: { color: 'var(--muted)', fontSize: 12 } }, 'Hanya melayani via email.')
+      )
+    )
+  );
+}
 
 // ─── BuatFPPage ──────────────────────────────────────────────────────────────
 function BuatFPPage() {
