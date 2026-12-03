@@ -49105,6 +49105,8 @@ function SopPage() {
   var warn  = { background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, padding: '10px 14px', marginBottom: 10, fontSize: 13, fontWeight: 600, color: '#dc2626', lineHeight: 1.5 };
   var note  = { background: 'rgba(99,102,241,.08)', borderRadius: 8, padding: '10px 14px', fontSize: 13, lineHeight: 1.6, color: 'var(--text2)' };
   var link  = { color: 'var(--accent)', wordBreak: 'break-all', fontSize: 13 };
+  var divider = { borderTop: '2px solid var(--border)', margin: '28px 0 24px', opacity: 0.4 };
+  var secHead = { fontWeight: 800, fontSize: 17, marginBottom: 18, color: 'var(--fg)' };
 
   function steps(list) {
     return list.map(function(s, i) {
@@ -49118,17 +49120,9 @@ function SopPage() {
   }
 
   return e2('div', { style: { maxWidth: 680, margin: '0 auto', padding: '24px 16px' } },
-    e2('div', { style: { fontWeight: 800, fontSize: 19, marginBottom: 20 } }, '📋 SOP SALES ONLINE'),
 
-    /* ── Reminder ── */
-    e2('div', { style: card },
-      e2('div', { style: ttl }, '⚡ Reminder Sales Online'),
-      bullets([
-        'Cek hasil foto barang sebelum dipacking — pastikan sesuai.',
-        'Cek hasil packingan + grab driver supaya tidak salah kirim ke orang.',
-        'Semua pengiriman usahakan selesai di hari yang sama.',
-      ])
-    ),
+    /* ══════════ SOP SALES ONLINE ══════════ */
+    e2('div', { style: secHead }, '📋 SOP SALES ONLINE'),
 
     /* ── Info ke Admin ── */
     e2('div', { style: card },
@@ -49136,8 +49130,8 @@ function SopPage() {
       steps([
         'Tulis keterangan di catatan penjual: singkat, padat, jelas — "PROSES - install / upgrade / perlu FP...?"',
         'Chat admin online: "Orderan inv no xxx." — cukup sampai sini, tidak perlu klik pickup.',
-        'Admin proses dan kerjakan sisanya.',
-        'Admin tulis invoice number di catatan penjual.',
+        'Admin proses, siapkan barang, dan foto produknya sebelum dikirim ke tukang paking/kurir.',
+        'Admin tulis invoice number di catatan penjual (tanda sudah dibuka invoice).',
         'Sales wajib cek jam 14.00 & 17.00 — follow-up ke Admin untuk yang belum terkirim.',
       ])
     ),
@@ -49146,30 +49140,18 @@ function SopPage() {
     e2('div', { style: card },
       e2('div', { style: ttl }, '🧾 Pembelian dengan Faktur Pajak'),
       e2('div', { style: warn }, '⚠️ WAJIB tulis "FAKTUR PAJAK AN PT [Nama Customer]" di note transaksi'),
-      e2('div', { style: Object.assign({}, warn, { marginBottom: 12 }) },
+      e2('div', { style: Object.assign({}, warn, { marginBottom: 4 }) },
         '⚠️ Sertakan NPWP + Email — maks 1×24 jam setelah transaksi.',
         e2('br', null),
         '⚠️ Tidak melayani permintaan FP susulan lewat 1×24 jam / tidak ada note.'
-      ),
-      e2('div', { style: { fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--text2)' } }, 'Prosedur input:'),
-      steps([
-        'Pastikan nama marketplace benar — contoh: TOPED ADL / TOPED DZ POINS / TOPED UC TECH. Khususnya yang handle beberapa akun (jangan sampai POINS masuk ke DZ POINS, harusnya gigacom = DZTC).',
-        'Pastikan nominal pencairan dan nama marketplace tidak tertukar — TOPED DZ / TOPED DZ POINS / TOPED DZTC.',
-        'Input no. PO di faktur penjualan dengan benar — jangan sampai salah atau kosong.',
-      ]),
-      e2('div', { style: { fontSize: 13, fontWeight: 600, margin: '12px 0 8px', color: 'var(--text2)' } }, '🛵 Orderan Kurir Toko:'),
-      bullets([
-        'Pastikan user ada di jam berapa untuk terima barang.',
-        'Begitu barang diterima, user wajib langsung selesaikan Tokopedia-nya.',
-        'Jika tidak bersedia, silakan pilih opsi pengiriman lain.',
-      ])
+      )
     ),
 
     /* ── Request FP ── */
     e2('div', { style: card },
       e2('div', { style: ttl }, '📝 Request Faktur Pajak'),
       steps([
-        'Sales wajib isi Request FP di Desty, agar admin tau.',
+        'Sales wajib tulis Request FP di Desty, agar admin tau.',
         e2('span', null, 'Sales wajib isi form berikut (foto NPWP, nama NPWP online, no. inv PO, nama toko online):', e2('br', null),
           e2('a', { href: 'https://docs.google.com/forms/d/e/1FAIpQLScdEQ8GM5VFnUV9HXZ3PkL5DfVr_JbNqY6MtMLDl-0cpl6jzw/viewform', target: '_blank', rel: 'noopener noreferrer', style: link },
             'Form Request Faktur Pajak →')),
@@ -49189,6 +49171,40 @@ function SopPage() {
         ' dengan melampirkan Invoice Number.', e2('br', null),
         e2('span', { style: { fontSize: 12, color: 'var(--muted)' } }, 'Hanya melayani via email.')
       )
+    ),
+
+    /* ── Reminder ── */
+    e2('div', { style: card },
+      e2('div', { style: ttl }, '⚡ Reminder Sales Online'),
+      bullets([
+        'Cek hasil foto barang sebelum dipacking — pastikan sesuai.',
+        'Cek hasil packingan + grab driver supaya tidak salah kirim ke orang.',
+        'Semua pengiriman usahakan selesai di hari yang sama.',
+      ])
+    ),
+
+    /* ── Kurir Toko ── */
+    e2('div', { style: card },
+      e2('div', { style: ttl }, '🛵 Orderan Kurir Toko'),
+      bullets([
+        'Pastikan user ada di jam berapa untuk terima barang.',
+        'Begitu barang diterima, user wajib langsung selesaikan Tokopedia-nya.',
+        'Jika tidak bersedia, silakan pilih opsi pengiriman lain.',
+      ])
+    ),
+
+    /* ══════════ SOP ADMIN ACCURATE ══════════ */
+    e2('div', { style: divider }),
+    e2('div', { style: secHead }, '🖥️ SOP ADMIN ACCURATE'),
+
+    /* ── Prosedur Input Accurate ── */
+    e2('div', { style: card },
+      e2('div', { style: ttl }, '📋 Prosedur Input'),
+      steps([
+        'Pastikan nama marketplace benar — contoh: TOPED ADL / TOPED DZ POINS / TOPED UC TECH. Khususnya yang handle beberapa akun (jangan sampai POINS masuk ke DZ POINS, harusnya gigacom = DZTC).',
+        'Pastikan nominal pencairan dan nama marketplace tidak tertukar — TOPED DZ / TOPED DZ POINS / TOPED DZTC.',
+        'Input no. PO di faktur penjualan dengan benar — jangan sampai salah atau kosong.',
+      ])
     )
   );
 }
