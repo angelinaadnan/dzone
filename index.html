@@ -49389,7 +49389,7 @@ function RevisiFPPage() {
   var _list   = React.useState(null); var list   = _list[0];   var setList   = _list[1];
   var _lLoad  = React.useState(false); var lLoad = _lLoad[0];  var setLLoad  = _lLoad[1];
   var _lErr   = React.useState(''); var lErr   = _lErr[0];     var setLErr   = _lErr[1];
-  var _filter = React.useState('pending'); var filter = _filter[0]; var setFilter = _filter[1];
+  var _filter = React.useState('all'); var filter = _filter[0]; var setFilter = _filter[1];
   // Per-row: { [id]: { newFp, saving, done, err, accurateOk } }
   var _rows = React.useState({}); var rowState = _rows[0]; var setRowState = _rows[1];
 
