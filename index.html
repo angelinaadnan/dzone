@@ -771,6 +771,7 @@ var STOCK_CALC_USERS = ['Liana', 'Angel', 'Santo', 'Jenny', 'Lukas'];
 var STOCK_AGING_USERS = ['Liana', 'Angel', 'Santo', 'Jenny', 'Lukas'];
 var PROFIT_DASHBOARD_USERS = ['Liana', 'Angel', 'Santo'];
 var CEK_INVOICE_USERS = ['Liana', 'Angel', 'GITA'];
+var ISI_CAIR_USERS = ['PUTRI'];
 var ROLE_NAV = {
   sales: [{
     id: 'dashboard',
@@ -4941,7 +4942,9 @@ function App() {
     .concat(accurateSection)
     // 5. FAKTUR PAJAK section
     .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
-    // 6. Paling bawah: Absensi
+    // 6. ISI Cair & Lunas (hanya PUTRI)
+    .concat(ISI_CAIR_USERS.includes(userName) ? [{ id: 'isi_cair', icon: '💰', label: 'ISI Cair & Lunas' }] : [])
+    // 7. Paling bawah: Absensi
     .concat(_hasAbsensi ? [_absensiItem] : [])
     // 7. Paling bawah: Arsip Dokumen
     .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })());
@@ -5418,7 +5421,7 @@ function App() {
     onUpdate: updateCourierTask,
     createdBy: userName,
     createdByRole: "admin_online"
-  }), STOCK_CALC_USERS.includes(userName) && page === 'stock_calculator' && /*#__PURE__*/React.createElement(StockCalculatorPage, null), STOCK_AGING_USERS.includes(userName) && page === 'stock_aging' && /*#__PURE__*/React.createElement(StockAgingPage, null), PROFIT_DASHBOARD_USERS.includes(userName) && page === 'profit_dashboard' && /*#__PURE__*/React.createElement(ProfitDashboardPage, null), (function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) && page === 'doc_archive' && /*#__PURE__*/React.createElement(DocArchivePage, { userName: userName, userAccount: u }); })(), canAccessPesanBarang && page === 'pesan_barang' && /*#__PURE__*/React.createElement(PesanBarangPage, {
+  }), STOCK_CALC_USERS.includes(userName) && page === 'stock_calculator' && /*#__PURE__*/React.createElement(StockCalculatorPage, null), STOCK_AGING_USERS.includes(userName) && page === 'stock_aging' && /*#__PURE__*/React.createElement(StockAgingPage, null), PROFIT_DASHBOARD_USERS.includes(userName) && page === 'profit_dashboard' && /*#__PURE__*/React.createElement(ProfitDashboardPage, null), ISI_CAIR_USERS.includes(userName) && page === 'isi_cair' && /*#__PURE__*/React.createElement(PutriToolsPage, null), (function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) && page === 'doc_archive' && /*#__PURE__*/React.createElement(DocArchivePage, { userName: userName, userAccount: u }); })(), canAccessPesanBarang && page === 'pesan_barang' && /*#__PURE__*/React.createElement(PesanBarangPage, {
     orders: purchaseOrders,
     onSave: savePurchaseOrder,
     onUpdate: updatePurchaseOrder,
@@ -53724,6 +53727,54 @@ function StockAgingPage() {
 
     // Clearance simulator panel
     React.createElement(SimulatorPanel, null)
+  );
+}
+
+
+// ─── PutriToolsPage ───────────────────────────────────────────────
+function PutriToolsPage() {
+  var _st = React.useState('idle'); var status = _st[0]; var setStatus = _st[1];
+  var _msg = React.useState(''); var msg = _msg[0]; var setMsg = _msg[1];
+  var _log = React.useState([]); var log = _log[0]; var setLog = _log[1];
+  function runAll() {
+    setStatus('loading'); setMsg('Memproses... harap tunggu (1-2 menit).'); setLog([]);
+    fetch('/api/run-tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (d.ok) {
+          setStatus('done'); setMsg('Selesai!');
+          var gas = d.gas || {}; var lines = [];
+          if (gas.results) {
+            lines.push('ISI Cair ke Accurate: ' + (gas.results.updateCair || '-'));
+            lines.push('Pelunasan: ' + (gas.results.pelunasan || '-'));
+          }
+          if (gas.raw) lines.push(String(gas.raw).substring(0, 300));
+          setLog(lines);
+        } else {
+          setStatus('error'); setMsg('Error: ' + (d.error || JSON.stringify(d)));
+        }
+      })
+      .catch(function(e) { setStatus('error'); setMsg('Error: ' + e.message); });
+  }
+  return React.createElement('div', { style: { padding: '28px 24px', maxWidth: 480 } },
+    React.createElement('h2', { style: { fontSize: 20, marginBottom: 6 } }, 'ISI Cair & Pelunasan'),
+    React.createElement('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 24, lineHeight: 1.6 } },
+      'Klik tombol untuk:', React.createElement('br', null),
+      '- Update ISI Cair ke Accurate + Sheet Sales Harian', React.createElement('br', null),
+      '- Cek nominal invoice: sama = lunas, beda = tulis di sheet'
+    ),
+    React.createElement('button', {
+      onClick: runAll, disabled: status === 'loading',
+      style: { background: status === 'loading' ? 'var(--bg3)' : '#6c63ff', color: '#fff', border: 'none', borderRadius: 8, padding: '12px 32px', fontSize: 15, fontWeight: 600, cursor: status === 'loading' ? 'not-allowed' : 'pointer' }
+    }, status === 'loading' ? 'Memproses...' : 'Jalankan Sekarang'),
+    msg ? React.createElement('div', {
+      style: { marginTop: 16, padding: '10px 14px', borderRadius: 6, fontSize: 13,
+        background: status === 'done' ? 'rgba(34,197,94,0.1)' : status === 'error' ? 'rgba(239,68,68,0.1)' : 'var(--bg3)',
+        color: status === 'done' ? '#16a34a' : status === 'error' ? '#dc2626' : 'var(--text)' }
+    }, msg) : null,
+    log.length > 0 ? React.createElement('div', { style: { marginTop: 10, background: 'var(--bg2)', borderRadius: 6, padding: '10px 14px', fontSize: 12, fontFamily: 'monospace' } },
+      log.map(function(l, i) { return React.createElement('div', { key: i, style: { marginBottom: 2 } }, l); })
+    ) : null
   );
 }
 
