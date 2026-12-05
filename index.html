@@ -4922,14 +4922,25 @@ function App() {
     if (_baseNav[_ni]._inSection === 'kpi' || _baseNav[_ni].id === '_section_kpi') _kpiEnd = _ni + 1;
     else break;
   }
-  var navItems = _baseNav.slice(0, _kpiEnd)
+  var _hasAbsensi = _baseNav.some(function(n) { return n.id === 'absensi'; });
+  var _absensiItem = _baseNav.find(function(n) { return n.id === 'absensi'; }) || { id: 'absensi', icon: '🗓', label: 'Absensi' };
+  var navItems =
+    // 1. SOP paling atas (semua kecuali courier/technician)
+    (['courier','technician'].includes(role) ? [] : [{ id: 'sop', icon: '📋', label: 'SOP' }])
+    // 2. KPI section
+    .concat(_baseNav.slice(0, _kpiEnd).filter(function(n) { return n.id !== 'absensi'; }))
     .concat(_extraKpi)
-    .concat(_baseNav.slice(_kpiEnd))
-    .concat(accurateSection)
+    // 3. Sisa item non-KPI (kecuali Absensi — dipindah ke bawah)
+    .concat(_baseNav.slice(_kpiEnd).filter(function(n) { return n.id !== 'absensi'; }))
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
-    .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })())
+    // 4. ACCURATE section
+    .concat(accurateSection)
+    // 5. FAKTUR PAJAK section
     .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
-    .concat(['courier','technician'].includes(role) ? [] : [{ id: 'sop', icon: '📋', label: 'SOP' }]);
+    // 6. Paling bawah: Absensi
+    .concat(_hasAbsensi ? [_absensiItem] : [])
+    // 7. Paling bawah: Arsip Dokumen
+    .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })());
   return /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -49042,20 +49053,6 @@ function TarikPricelistPage() {
         style: { marginTop: 12, padding: '10px 14px', borderRadius: 8, background: status.ok ? '#f0fdf4' : '#fef2f2',
           color: status.ok ? '#166534' : '#991b1b', fontSize: 13, border: '1px solid ' + (status.ok ? '#bbf7d0' : '#fecaca') }
       }, status.ok ? '✅ ' : '❌ ', status.msg),
-      React.createElement('div', { style: jadwalStyle }, '🕐 ' + JADWAL)
-    ),
-    React.createElement('div', { style: cs },
-      React.createElement('div', { style: { fontSize: 13, color: 'var(--text2)', marginBottom: 16 } },
-        'Tarik data CEK NAMA (PT ADL + Group) ke Google Sheet secara manual.'
-      ),
-      React.createElement('button', {
-        onClick: triggerCekNama, disabled: loadingCek,
-        style: { padding: '10px 20px', background: '#7c3aed', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: 14, cursor: loadingCek ? 'not-allowed' : 'pointer', opacity: loadingCek ? 0.7 : 1 }
-      }, loadingCek ? '⏳ Sedang proses...' : '🔍 Tarik CEK NAMA Sekarang'),
-      statusCek && React.createElement('div', {
-        style: { marginTop: 12, padding: '10px 14px', borderRadius: 8, background: statusCek.ok ? '#f0fdf4' : '#fef2f2',
-          color: statusCek.ok ? '#166534' : '#991b1b', fontSize: 13, border: '1px solid ' + (statusCek.ok ? '#bbf7d0' : '#fecaca') }
-      }, statusCek.ok ? '✅ ' : '❌ ', statusCek.msg),
       React.createElement('div', { style: jadwalStyle }, '🕐 ' + JADWAL)
     ),
     React.createElement('div', { style: cs },
