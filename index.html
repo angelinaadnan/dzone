@@ -49338,7 +49338,7 @@ function BuatFPPage() {
   return e2('div', { style: { maxWidth: 700, margin: '0 auto', padding: '24px 16px' } },
     e2('h2', { style: { margin: '0 0 4px', fontSize: 20, fontWeight: 700 } }, '🧾 Buat Faktur Pajak'),
     e2('p', { style: { margin: '0 0 20px', color: 'var(--muted)', fontSize: 14 } },
-      'Masukkan no invoice (SI.YYYY.MM.XXXXX). Pipeline otomatis: generate XML dari Accurate → upload ke Coretax → download PDF → upload ke Drive → update no FP di Accurate.'),
+      'Masukkan no invoice (SI.YYYY.MM.XXXXX). Sistem mengecek 4 langkah per invoice — Coretax (FP terbit), PDF di Drive, no FP di Accurate, Sheet (no FP + link) — lalu hanya mengerjakan yang belum. Invoice yang FP-nya sudah ada tidak ditolak.'),
 
     e2('div', { style: cardStyle },
       e2('div', { style: { fontWeight: 600, marginBottom: 12 } }, 'Daftar Invoice'),
@@ -49370,49 +49370,87 @@ function BuatFPPage() {
       job.current && e2('div', { style: { fontSize: 13, color: 'var(--muted)' } },
         'Sedang proses: ' + job.current),
       e2('div', { style: { fontSize: 12, color: 'var(--muted)', marginTop: 6 } },
-        'generate XML → Coretax → Drive → Accurate. Halaman ini update tiap 5 detik.'),
+        'Cek Accurate → Sheet → Drive → Coretax, kerjakan yang belum. Halaman ini update tiap 5 detik.'),
       stallMin >= FP_STALL_MIN && e2('div', { style: { marginTop: 10, background: 'rgba(245,158,11,.12)', color: '#f59e0b', borderRadius: 6, padding: '8px 12px', fontSize: 13 } },
         '⚠️ Tidak ada progres selama ' + stallMin + ' menit. Proses mungkin macet — cek layar Mac Air (browser Coretax) atau hubungi admin sistem.')
     ),
 
-    // ── Hasil akhir ───────────────────────────────────────────────────────────
-    (isDone && job) && e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20 }) },
-      e2('div', { style: { fontWeight: 700, marginBottom: 12, color: job.successCount === job.total ? '#16a34a' : '#f59e0b' } },
-        job.successCount === job.total
-          ? '✅ Selesai ' + job.successCount + '/' + job.total + ' sukses'
-          : '⚠️ ' + job.successCount + '/' + job.total + ' sukses'),
-      (job.results || []).map(function(r, i) {
-        var labelStyle = { color: 'var(--muted)', display: 'inline-block', minWidth: 130 };
-        var okStyle    = { color: '#16a34a' };
-        var warnStyle  = { color: '#f59e0b' };
-        var coretaxLabel = r.coretaxStatus === 'approved' ? 'sudah ada ✅'
-                         : r.coretaxStatus === 'created'  ? 'sudah ada (tanda tangan) ✅'
-                         : 'baru diterbitkan ✅';
-        return e2('div', { key: i, style: { borderTop: i > 0 ? '1px solid var(--border)' : 'none', paddingTop: i > 0 ? 12 : 0, marginTop: i > 0 ? 12 : 0 } },
-          e2('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: r.success ? 8 : 0 } },
-            e2('span', { style: { fontWeight: 600 } }, r.siNumber),
-            e2('span', { style: { background: r.success ? 'rgba(22,163,74,.12)' : r.skipped ? 'rgba(99,102,241,.12)' : 'rgba(239,68,68,.12)', color: r.success ? '#16a34a' : r.skipped ? '#6366f1' : '#ef4444', borderRadius: 5, padding: '2px 8px', fontSize: 12 } },
-              r.success ? 'Sukses' : r.skipped ? 'Skip' : 'Gagal'),
-            r.fpNumber && e2('span', { style: { fontSize: 13, color: 'var(--muted)' } }, 'FP: ' + r.fpNumber)
-          ),
-          r.skipped && e2('div', { style: { fontSize: 12, color: 'var(--muted)' } }, 'FP sudah ada di Accurate — tidak perlu proses ulang'),
-          r.success && e2('div', { style: { fontSize: 12, display: 'flex', flexDirection: 'column', gap: 5 } },
-            e2('div', null, e2('span', { style: labelStyle }, 'Coretax'), ': ', e2('span', { style: okStyle }, coretaxLabel)),
-            e2('div', null, e2('span', { style: labelStyle }, 'Drive upload'), ': ',
-              r.driveLink
-                ? e2('a', { href: r.driveLink, target: '_blank', rel: 'noopener noreferrer', style: { color: '#16a34a' } }, 'belum ada - sudah di upload ✅')
-                : e2('span', { style: warnStyle }, 'gagal ⚠️')),
-            e2('div', null, e2('span', { style: labelStyle }, 'Accurate update'), ': ',
-              e2('span', { style: r.accurateUpdated ? okStyle : warnStyle },
-                r.accurateUpdated ? 'belum ada - sudah di update ✅' : 'gagal ⚠️')),
-            e2('div', null, e2('span', { style: labelStyle }, 'Sheets log'), ': ',
-              e2('span', { style: r.sheetsWritten ? okStyle : warnStyle },
-                r.sheetsWritten ? 'belum ada - sudah di update ✅' : 'gagal ⚠️'))
-          ),
-          !r.success && !r.skipped && r.error && e2('div', { style: { fontSize: 12, color: '#ef4444', marginTop: 4 } }, r.error)
-        );
-      })
-    )
+    // ── Hasil akhir: 4 centang per invoice ───────────────────────────────────
+    (isDone && job) && (function() {
+      var STEP_DEF = [
+        { key: 'coretax',  label: 'Coretax (FP terbit)' },
+        { key: 'drive',    label: 'PDF di Drive' },
+        { key: 'accurate', label: 'No FP di Accurate' },
+        { key: 'sheet',    label: 'Sheet (no FP + link)' }
+      ];
+      var ACTION_LABEL = {
+        sudah_lengkap:    'Sudah lengkap sebelumnya — tidak ada yang perlu dikerjakan',
+        sheet_appended:   'Baris Sheet ditambahkan (PDF sudah ada di Drive)',
+        sheet_updated:    'Link Drive di Sheet diisi (PDF sudah ada di Drive)',
+        sheet_error:      'Gagal menulis ke Sheet',
+        bot:              'Diproses bot Coretax',
+        skip_npwp_kosong: 'NPWP/NIK customer kosong — FP tidak bisa dibuat'
+      };
+      function evalResult(r) {
+        var st = r.steps || null;
+        var before = st ? {
+          accurate: !!(st.accurate && st.accurate.ok),
+          coretax:  !!((st.accurate && st.accurate.ok) || (st.coretax && st.coretax.ok)),
+          drive:    !!(st.drive && st.drive.ok),
+          sheet:    !!(st.sheet && st.sheet.hasLink)
+        } : null;
+        var after = {
+          coretax:  !!r.fpNumber,
+          drive:    !!r.driveLink,
+          accurate: !!r.accurateUpdated || !!(before && before.accurate),
+          sheet:    !!r.sheetsWritten || !!(before && before.sheet)
+        };
+        var reasons = {};
+        if (st) STEP_DEF.forEach(function(d) { var o = st[d.key]; if (o && (o.reason || o.error)) reasons[d.key] = o.reason || o.error; });
+        var okCount = STEP_DEF.filter(function(d) { return after[d.key]; }).length;
+        return { before: before, after: after, reasons: reasons, okCount: okCount };
+      }
+      var results = job.results || [];
+      var evals = results.map(evalResult);
+      var completeCount = evals.filter(function(v) { return v.okCount === 4; }).length;
+      var allDone = results.length > 0 && completeCount === results.length && !job.error;
+      var okStyle = { color: '#16a34a' }, warnStyle = { color: '#f59e0b' }, mutedStyle = { color: 'var(--muted)' };
+      return e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20 }) },
+        e2('div', { style: { fontWeight: 700, marginBottom: 12, color: allDone ? '#16a34a' : '#f59e0b' } },
+          (allDone ? '✅ Selesai — ' : '⚠️ ') + completeCount + '/' + (results.length || job.total || 0) + ' invoice lengkap 4/4'),
+        job.error && e2('div', { style: { fontSize: 12, color: '#ef4444', marginBottom: 10 } }, 'Error: ' + job.error),
+        results.map(function(r, i) {
+          var v = evals[i];
+          var full = v.okCount === 4;
+          var badgeBg = full ? 'rgba(22,163,74,.12)' : r.actionTaken === 'skip_npwp_kosong' ? 'rgba(239,68,68,.12)' : 'rgba(245,158,11,.12)';
+          var badgeFg = full ? '#16a34a' : r.actionTaken === 'skip_npwp_kosong' ? '#ef4444' : '#f59e0b';
+          return e2('div', { key: i, style: { borderTop: i > 0 ? '1px solid var(--border)' : 'none', paddingTop: i > 0 ? 12 : 0, marginTop: i > 0 ? 12 : 0 } },
+            e2('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 } },
+              e2('span', { style: { fontWeight: 600 } }, r.siNumber || r.invoice || '-'),
+              e2('span', { style: { background: badgeBg, color: badgeFg, borderRadius: 5, padding: '2px 8px', fontSize: 12 } },
+                full ? 'Lengkap 4/4' : v.okCount + '/4'),
+              r.fpNumber && e2('span', { style: { fontSize: 13, color: 'var(--muted)' } }, 'FP: ' + r.fpNumber)
+            ),
+            r.actionTaken && ACTION_LABEL[r.actionTaken] && e2('div', { style: { fontSize: 12, color: 'var(--muted)', marginBottom: 6 } }, ACTION_LABEL[r.actionTaken]),
+            e2('div', { style: { fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 } },
+              STEP_DEF.map(function(d, j) {
+                var ok = v.after[d.key];
+                var txt;
+                if (ok) txt = v.before ? (v.before[d.key] ? '✅ sudah ada' : '✅ baru dikerjakan') : '✅';
+                else txt = '⚠️ belum' + (v.reasons[d.key] ? ' — ' + v.reasons[d.key] : '');
+                var valueEl = (d.key === 'drive' && ok)
+                  ? e2('a', { href: r.driveLink, target: '_blank', rel: 'noopener noreferrer', style: okStyle }, txt + ' · buka PDF')
+                  : e2('span', { style: ok ? okStyle : warnStyle }, txt);
+                return e2('div', { key: j },
+                  e2('span', { style: { display: 'inline-block', minWidth: 160, color: 'var(--muted)' } }, (ok ? '☑ ' : '☐ ') + d.label),
+                  valueEl);
+              })
+            ),
+            r.error && e2('div', { style: { fontSize: 12, color: '#ef4444', marginTop: 4 } }, r.error)
+          );
+        })
+      );
+    })()
   );
 }
 
