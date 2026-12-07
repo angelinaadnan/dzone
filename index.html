@@ -4935,18 +4935,18 @@ function App() {
     // 2. KPI section
     .concat(_baseNav.slice(0, _kpiEnd).filter(function(n) { return n.id !== 'absensi'; }))
     .concat(_extraKpi)
-    // 3. Sisa item non-KPI (kecuali Absensi — dipindah ke bawah)
+    // 3. ACCURATE section
+    .concat(accurateSection)
+    // 4. FAKTUR PAJAK section
+    .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
+    // 5. ISI Cair & Lunas (hanya PUTRI)
+    .concat(ISI_CAIR_USERS.includes(userName) ? [{ id: 'isi_cair', icon: '💰', label: 'ISI Cair & Lunas' }] : [])
+    // 6. Sisa item non-KPI (kecuali Absensi — dipindah ke bawah)
     .concat(_baseNav.slice(_kpiEnd).filter(function(n) { return n.id !== 'absensi'; }))
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
-    // 4. ACCURATE section
-    .concat(accurateSection)
-    // 5. FAKTUR PAJAK section
-    .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
-    // 6. ISI Cair & Lunas (hanya PUTRI)
-    .concat(ISI_CAIR_USERS.includes(userName) ? [{ id: 'isi_cair', icon: '💰', label: 'ISI Cair & Lunas' }] : [])
     // 7. Paling bawah: Absensi
     .concat(_hasAbsensi ? [_absensiItem] : [])
-    // 7. Paling bawah: Arsip Dokumen
+    // 8. Paling bawah: Arsip Dokumen
     .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })());
   return /*#__PURE__*/React.createElement("div", {
     style: {
