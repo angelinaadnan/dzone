@@ -49238,14 +49238,45 @@ function BuatFPPage() {
   function removeRow(i) { setRows(function(r) { return r.filter(function(_, idx) { return idx !== i; }); }); }
   function updateRow(i, val) { setRows(function(r) { return r.map(function(v, idx) { return idx === i ? val : v; }); }); }
 
+  // Tanda kalau job putus — supaya admin tidak menunggu selamanya:
+  //  - server balas 404 (job hilang, biasanya connector restart) → stop + pesan
+  //  - server tidak bisa dihubungi 12x berturut-turut (±1 menit) → stop + pesan
+  //  - tidak ada progres (log tidak bertambah) ≥ FP_STALL_MIN menit → peringatan (polling tetap jalan)
+  var FP_STALL_MIN = 10;
+  var FP_MAX_FAIL  = 12;
+  var _stall = React.useState(0); // menit tanpa progres
+  var stallMin = _stall[0]; var setStallMin = _stall[1];
+
+  function stopPollingWithError(msg) {
+    if (pollRef.current) clearInterval(pollRef.current);
+    pollRef.current = null;
+    setStallMin(0);
+    setErrMsg(msg);
+    setStatus('error');
+  }
+
   function startPolling(jobId, total) {
     if (pollRef.current) clearInterval(pollRef.current);
+    var failCount = 0;
+    var lastSig = '';
+    var lastProgressAt = Date.now();
+    setStallMin(0);
     pollRef.current = setInterval(function() {
       fetch(FP_CONNECTOR + '/api/coretax/run-fp/' + jobId, {
         headers: { 'X-API-Key': FP_KEY },
       })
-        .then(function(r) { return r.json(); })
+        .then(function(r) {
+          if (r.status === 404) {
+            var e = new Error('JOB_HILANG'); e.jobHilang = true; throw e;
+          }
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
         .then(function(data) {
+          failCount = 0;
+          var sig = (data.done || 0) + '|' + (data.current || '') + '|' + (data.logs || '').length;
+          if (sig !== lastSig) { lastSig = sig; lastProgressAt = Date.now(); }
+          setStallMin(Math.floor((Date.now() - lastProgressAt) / 60000));
           setJob({ jobId: jobId, total: total, done: data.done || 0, current: data.current, results: data.results || [], successCount: data.successCount || 0 });
           if (data.status === 'done' || data.status === 'error') {
             clearInterval(pollRef.current);
@@ -49254,7 +49285,19 @@ function BuatFPPage() {
             else setStatus('done');
           }
         })
-        .catch(function(err) { console.warn('[BuatFP] poll error:', err.message); });
+        .catch(function(err) {
+          console.warn('[BuatFP] poll error:', err.message);
+          if (err.jobHilang) {
+            stopPollingWithError('❌ Proses terputus — job tidak ditemukan di server (kemungkinan connector di Mac Air restart).\n' +
+              'Jangan langsung klik ulang: cek dulu apakah no FP sudah masuk di Accurate. Invoice yang belum punya FP boleh diproses ulang.');
+            return;
+          }
+          failCount++;
+          if (failCount >= FP_MAX_FAIL) {
+            stopPollingWithError('❌ Tidak bisa menghubungi server (Mac Air) selama ±1 menit — proses kemungkinan terputus.\n' +
+              'Cek koneksi/Mac Air, lalu cek no FP di Accurate sebelum proses ulang.');
+          }
+        });
     }, 5000);
   }
 
@@ -49327,7 +49370,9 @@ function BuatFPPage() {
       job.current && e2('div', { style: { fontSize: 13, color: 'var(--muted)' } },
         'Sedang proses: ' + job.current),
       e2('div', { style: { fontSize: 12, color: 'var(--muted)', marginTop: 6 } },
-        'generate XML → Coretax → Drive → Accurate. Halaman ini update tiap 5 detik.')
+        'generate XML → Coretax → Drive → Accurate. Halaman ini update tiap 5 detik.'),
+      stallMin >= FP_STALL_MIN && e2('div', { style: { marginTop: 10, background: 'rgba(245,158,11,.12)', color: '#f59e0b', borderRadius: 6, padding: '8px 12px', fontSize: 13 } },
+        '⚠️ Tidak ada progres selama ' + stallMin + ' menit. Proses mungkin macet — cek layar Mac Air (browser Coretax) atau hubungi admin sistem.')
     ),
 
     // ── Hasil akhir ───────────────────────────────────────────────────────────
