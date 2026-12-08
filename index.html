@@ -49693,6 +49693,26 @@ function RevisiFPPage() {
             '✅ No FP Baru: ' + (item.new_fp_number || rs.newFp)
           ),
 
+          // PDF Drive status badge (col H)
+          isDone && (function() {
+            var pdfSt = item.pdf_drive_status;
+            if (!pdfSt || pdfSt === 'none') return null;
+            if (pdfSt === 'pending' || pdfSt === 'processing') {
+              return e2('div', { style: { fontSize: 12, color: '#b45309', background: 'rgba(245,158,11,.1)', border: '1px solid rgba(245,158,11,.3)', borderRadius: 5, padding: '4px 10px', marginBottom: 4, display: 'inline-block' } },
+                '⏳ PDF baru sedang diproses...');
+            }
+            if (pdfSt === 'done' && item.pdf_drive_link) {
+              return e2('div', { style: { fontSize: 12, color: '#16a34a', background: 'rgba(22,163,74,.1)', border: '1px solid rgba(22,163,74,.3)', borderRadius: 5, padding: '4px 10px', marginBottom: 4, display: 'inline-flex', alignItems: 'center', gap: 6 } },
+                '✅ PDF baru: ',
+                e2('a', { href: item.pdf_drive_link, target: '_blank', rel: 'noopener', style: { color: '#16a34a', fontWeight: 600 } }, 'Buka Drive ↗'));
+            }
+            if (pdfSt === 'failed') {
+              return e2('div', { style: { fontSize: 12, color: '#ef4444', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.3)', borderRadius: 5, padding: '4px 10px', marginBottom: 4 } },
+                '⚠️ PDF gagal: ' + (item.pdf_error || 'unknown error'));
+            }
+            return null;
+          })(),
+
           // Belum selesai — form untuk Gita isi no FP baru
           !isDone && e2('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
             e2('input', {
