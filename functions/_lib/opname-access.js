@@ -10,10 +10,8 @@ export const OPNAME_ACCESS = {
   'Angel': { OPS: ['*'], AUDIT: ['*'] },
   'Santo': { OPS: ['*'], AUDIT: ['*'] },
   'Liana': { OPS: ['*'], AUDIT: ['*'], lihat: true },
-  'TC LUVI': { OPS: ['TC'] },
-  'TC RIZAL': { OPS: ['TC'] },
-  'PS DARTIK': { OPS: ['POINS'] },
-  'PS TITI': { OPS: ['POINS'] },
+  // TC & POINS sementara opname manual di laptop (Sheet). Kalau mau pakai web scan, aktifkan lagi:
+  // 'TC LUVI': { OPS: ['TC'] }, 'TC RIZAL': { OPS: ['TC'] }, 'PS DARTIK': { OPS: ['POINS'] }, 'PS TITI': { OPS: ['POINS'] },
   'Admin Ratih': { OPS: ['MG'] },
   'Ops': { OPS: ['MG'] },
   'Admin OL Dinda': { OPS: ['MG'] },
