@@ -14,7 +14,11 @@ export const OPNAME_ACCESS = {
   'TC RIZAL': { OPS: ['TC'] },
   'PS DARTIK': { OPS: ['POINS'] },
   'PS TITI': { OPS: ['POINS'] },
-  // MG: tambahkan akun admin MG di sini, mis. 'NAMA AKUN': { OPS: ['MG'] }
+  'Admin Ratih': { OPS: ['MG'] },
+  'Ops': { OPS: ['MG'] },
+  'Admin OL Dinda': { OPS: ['MG'] },
+  'Aldi': { OPS: ['MG'] },
+  'Deden': { OPS: ['MG'] },
   // Auditor: tambahkan akun auditor, mis. 'NAMA AKUN': { AUDIT: ['*'] }
 };
 
