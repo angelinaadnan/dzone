@@ -17,7 +17,8 @@ export const OPNAME_ACCESS = {
   'Admin OL Dinda': { OPS: ['MG'] },
   'Aldi': { OPS: ['MG'] },
   'Deden': { OPS: ['MG'] },
-  // Auditor: tambahkan akun auditor, mis. 'NAMA AKUN': { AUDIT: ['*'] }
+  // Auditor (hasil ke Sheet MASTER Audit Opname SN)
+  'GITA': { AUDIT: ['*'] },
 };
 
 export const CABANG = ['MG', 'TC', 'POINS'];

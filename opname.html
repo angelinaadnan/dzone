@@ -190,16 +190,17 @@
   function home() {
     stopPoll(); st.sesi = null; show('v-home'); $('h-err').textContent = '';
     api('/sesi?mode=' + st.mode).then(function (d) {
-      st.user = d.user; st.lihat = d.lihat; st.modes = d.modes;
-      $('h-user').textContent = d.user + (d.lihat ? ' · lihat saja' : '');
+      st.user = d.user; st.lihat = d.lihat; st.modes = d.modes; if (d.mode) st.mode = d.mode;
+      $('h-user').textContent = d.user + (st.mode === 'AUDIT' ? ' · AUDIT' : '') + (d.lihat ? ' · lihat saja' : '');
+      var kata = st.mode === 'AUDIT' ? 'audit' : 'opname';
       $('h-modes').innerHTML = st.modes.length > 1 ? st.modes.map(function (m) {
         return '<button data-m="' + m + '" class="' + (m === st.mode ? 'on' : '') + '">' + (m === 'OPS' ? 'Opname cabang' : 'Audit') + '</button>';
       }).join('') : '';
       Array.prototype.forEach.call($('h-modes').querySelectorAll('button'), function (b) { b.onclick = function () { st.mode = b.dataset.m; home(); }; });
       $('h-list').innerHTML = d.cabang.map(function (c) {
         var s = c.sesi, body;
-        if (!s) body = '<p class="mut">Tidak ada opname berjalan.<br>Gudang: ' + esc(c.gudang.join(', ')) + '</p>' +
-          (st.lihat ? '' : '<button class="pri" data-mulai="' + c.cabang + '" style="width:100%">▶️ Mulai opname ' + c.cabang + '</button>');
+        if (!s) body = '<p class="mut">Tidak ada ' + kata + ' berjalan.<br>Gudang: ' + esc(c.gudang.join(', ')) + '</p>' +
+          (st.lihat ? '' : '<button class="pri" data-mulai="' + c.cabang + '" style="width:100%">▶️ Mulai ' + kata + ' ' + c.cabang + '</button>');
         else body = '<p class="mut">Dimulai ' + esc(s.started_by) + ' · ' + fmtTime(s.started_at) + '<br>' + statusText(s) + '</p>' +
           '<div class="grid" style="margin-bottom:10px">' + nums(s) + '</div>' +
           '<button class="ok" data-buka="' + s.id + '" style="width:100%">' + (st.lihat ? '👁 Lihat' : '📷 Lanjut scan') + '</button>';
@@ -207,7 +208,7 @@
       }).join('') || '<p class="mut">Akun ini tidak punya cabang di mode ini.</p>';
       Array.prototype.forEach.call($('h-list').querySelectorAll('[data-mulai]'), function (b) {
         b.onclick = function () {
-          if (!confirm('Mulai opname ' + b.dataset.mulai + '?\n\nData SN ditarik dari Accurate (±2 menit). Selama itu boleh langsung scan.')) return;
+          if (!confirm('Mulai ' + (st.mode === 'AUDIT' ? 'AUDIT ' : 'opname ') + b.dataset.mulai + '?\n\nData SN ditarik dari Accurate (±2 menit). Selama itu boleh langsung scan.')) return;
           b.disabled = true;
           api('/sesi', { method: 'POST', body: { mode: st.mode, cabang: b.dataset.mulai } })
             .then(function (d) { openSesi(d.sesi.id); })

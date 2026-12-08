@@ -35,11 +35,12 @@ export async function onRequest(context) {
   const parts = params.path ? (Array.isArray(params.path) ? params.path : [params.path]) : [];
   if (parts[0] !== 'sesi') return err('Tidak ditemukan.', 404);
   const rest = parts.slice(1);
-  const mode = (url.searchParams.get('mode') || 'OPS').toUpperCase();
+  let mode = (url.searchParams.get('mode') || 'OPS').toUpperCase();
 
-  // GET /sesi?mode= → hanya cabang yang boleh dilihat user ini
+  // GET /sesi?mode= → hanya cabang yang boleh dilihat user ini (akun khusus audit otomatis ke mode AUDIT)
   if (rest.length === 0 && method === 'GET') {
-    if (!access[mode]) return err(`Akun ini tidak punya akses mode ${mode}.`, 403);
+    if (!access[mode]) mode = ['OPS', 'AUDIT'].find(m => access[m]);
+    if (!mode) return err('Akun ini tidak punya akses Scan Opname.', 403);
     const r = await up(`?mode=${encodeURIComponent(mode)}`);
     if (!r.ok) return pass(r);
     const d = await r.json();
