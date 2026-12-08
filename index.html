@@ -53898,7 +53898,7 @@ function CekNoInvoicePage() {
   var _cnie = React.useState(null); var cniError = _cnie[0]; var setCniError = _cnie[1];
   function cniLoad(yr, mo) {
     setCniLoading(true); setCniError(null); setCniData(null);
-    fetch(CNI_CONNECTOR + '/api/invoices/sequence?year=' + yr + '&month=' + mo, { headers: { 'X-API-Key': CNI_API_KEY } })
+    fetch(CNI_CONNECTOR + '/api/si-gap?year=' + yr + '&month=' + mo, { headers: { 'X-API-Key': CNI_API_KEY } })
       .then(function(r) { return r.json(); })
       .then(function(j) { if (!j.ok) throw new Error(j.error || 'Error'); setCniData(j); })
       .catch(function(e) { setCniError(e.message); })
