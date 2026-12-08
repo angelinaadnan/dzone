@@ -53896,9 +53896,9 @@ function CekNoInvoicePage() {
   var _cnid = React.useState(null); var cniData = _cnid[0]; var setCniData = _cnid[1];
   var _cnil = React.useState(false); var cniLoading = _cnil[0]; var setCniLoading = _cnil[1];
   var _cnie = React.useState(null); var cniError = _cnie[0]; var setCniError = _cnie[1];
-  function cniLoad(yr, mo) {
+  function cniLoad(yr, mo, force) {
     setCniLoading(true); setCniError(null); setCniData(null);
-    fetch(CNI_CONNECTOR + '/api/si-gap?year=' + yr + '&month=' + mo, { headers: { 'X-API-Key': CNI_API_KEY } })
+    fetch(CNI_CONNECTOR + '/api/si-gap?year=' + yr + '&month=' + mo + (force ? '&refresh=1' : ''), { headers: { 'X-API-Key': CNI_API_KEY } })
       .then(function(r) { return r.json(); })
       .then(function(j) { if (!j.ok) throw new Error(j.error || 'Error'); setCniData(j); })
       .catch(function(e) { setCniError(e.message); })
@@ -53928,7 +53928,11 @@ function CekNoInvoicePage() {
       ),
       e2('button', { onClick: function() { cniLoad(cniYear, cniMonth); }, disabled: cniLoading,
         style: { padding: '6px 18px', borderRadius: 6, border: 'none', background: '#6c63ff', color: '#fff', fontWeight: 600, cursor: cniLoading ? 'not-allowed' : 'pointer', opacity: cniLoading ? 0.7 : 1, fontSize: 14 }
-      }, cniLoading ? '⏳ Memuat...' : 'Cek')
+      }, cniLoading ? '⏳ Memuat...' : 'Cek'),
+      e2('button', { onClick: function() { cniLoad(cniYear, cniMonth, true); }, disabled: cniLoading,
+        title: 'Tarik ulang dari Accurate (±30 detik)',
+        style: { padding: '6px 12px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text2)', cursor: cniLoading ? 'not-allowed' : 'pointer', opacity: cniLoading ? 0.7 : 1, fontSize: 13 }
+      }, '🔄 Refresh')
     ),
     cniError ? e2('div', { style: { padding: '10px 14px', borderRadius: 6, background: 'rgba(239,68,68,0.1)', color: '#dc2626', marginBottom: 12, fontSize: 13 } }, '⚠️ ' + cniError) : null,
     cniData ? e2('div', { style: { display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' } },
@@ -53937,7 +53941,9 @@ function CekNoInvoicePage() {
         ? e2('div', { style: { padding: '8px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.1)', color: '#dc2626', fontWeight: 600, fontSize: 13 } }, '✗ ' + cniData.totalMissing + ' nomor missing')
         : e2('div', { style: { padding: '8px 14px', borderRadius: 8, background: 'rgba(34,197,94,0.1)', color: '#16a34a', fontWeight: 600, fontSize: 13 } }, '✓ Semua urutan lengkap'),
       e2('div', { style: { padding: '8px 14px', borderRadius: 8, background: 'var(--bg2)', color: 'var(--text2)', fontSize: 13 } },
-        'Terakhir: ' + (cniData.maxSeq ? (prefix + String(cniData.maxSeq).padStart(5,'0')) : '-'))
+        'Terakhir: ' + (cniData.maxSeq ? (prefix + String(cniData.maxSeq).padStart(5,'0')) : '-')),
+      cniData.updatedAt ? e2('div', { style: { padding: '8px 14px', borderRadius: 8, background: 'var(--bg2)', color: 'var(--text2)', fontSize: 12 } },
+        '🕐 Data per: ' + new Date(cniData.updatedAt).toLocaleString('id-ID') + (cniData.cached ? ' (cache)' : ' (baru)')) : null
     ) : null,
     cniData && cniData.totalMissing > 0 ? e2('div', { style: { marginBottom: 14, padding: '10px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)' } },
       e2('div', { style: { fontWeight: 600, color: '#dc2626', marginBottom: 6, fontSize: 13 } }, '⚠️ Nomor yang missing:'),
