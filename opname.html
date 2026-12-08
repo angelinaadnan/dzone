@@ -401,7 +401,18 @@
 
   // ── mulai
   try { st.token = localStorage.getItem('opname_jwt'); $('lg-user').value = localStorage.getItem('opname_user') || ''; } catch (_) {}
-  if (st.token) home(); else show('v-login');
+  // dibuka dari menu dz-one: /opname?u=NAMA → isi nama; kalau token tersimpan milik akun lain, minta login ulang
+  (function () {
+    var u = new URLSearchParams(location.search).get('u');
+    if (!u) return;
+    if (st.token && $('lg-user').value.trim().toLowerCase() !== u.trim().toLowerCase()) {
+      try { localStorage.removeItem('opname_jwt'); } catch (_) {}
+      st.token = null;
+    }
+    $('lg-user').value = u;
+    history.replaceState(null, '', location.pathname);
+  })();
+  if (st.token) home(); else { show('v-login'); if ($('lg-user').value) $('lg-pass').focus(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && st.sesi) { refresh(); flushQueue(); } });
 })();
 </script>

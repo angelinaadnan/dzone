@@ -770,6 +770,8 @@ var ORDER_SOURCE_COLOR = {
 var STOCK_CALC_USERS = ['Liana', 'Angel', 'Santo', 'Jenny', 'Lukas'];
 var STOCK_AGING_USERS = ['Liana', 'Angel', 'Santo', 'Jenny', 'Lukas'];
 var PROFIT_DASHBOARD_USERS = ['Liana', 'Angel', 'Santo'];
+// Scan Opname SN (/opname) — samakan dengan functions/_lib/opname-access.js
+var OPNAME_USERS = ['Angel', 'Santo', 'Liana', 'TC LUVI', 'TC RIZAL', 'PS DARTIK', 'PS TITI'];
 var CEK_INVOICE_USERS = ['Liana', 'Angel', 'GITA'];
 var ISI_CAIR_USERS = ['PUTRI'];
 var ROLE_NAV = {
@@ -4946,6 +4948,8 @@ function App() {
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
     // 7. Paling bawah: Absensi
     .concat(_hasAbsensi ? [_absensiItem] : [])
+    // 7b. Scan Opname SN (buka halaman /opname di tab baru)
+    .concat(OPNAME_USERS.includes(userName) ? [{ id: 'scan_opname', icon: '🔍', label: 'Scan Opname SN', _href: '/opname?u=' + encodeURIComponent(userName) }] : [])
     // 8. Paling bawah: Arsip Dokumen
     .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })());
   return /*#__PURE__*/React.createElement("div", {
@@ -5022,6 +5026,7 @@ function App() {
       key: n.id,
       className: "nav-item".concat(page === n.id ? ' active' : ''),
       onClick: function onClick() {
+        if (n._href) { window.open(n._href, '_blank'); return; }
         return setPage(n.id);
       }
     }, /*#__PURE__*/React.createElement("span", {
