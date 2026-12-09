@@ -51199,6 +51199,7 @@ function DocArchivePage(props) {
     canSetNA:     !!(ua.doc_supervisor || ua.doc_owner),
     canReassign:  !!(ua.doc_supervisor || ua.doc_owner),
     isSupervisor: !!(ua.doc_supervisor || ua.doc_owner),
+    isOwner:      !!ua.doc_owner,
   };
 
   // JWT state
@@ -51227,6 +51228,8 @@ function DocArchivePage(props) {
   var _l10 = React.useState('2026-11-01'); var filterDateFrom = _l10[0]; var setFilterDateFrom = _l10[1];
   var _l11 = React.useState(''); var filterDateTo = _l11[0]; var setFilterDateTo = _l11[1];
   var _l12 = React.useState(''); var filterSjNo = _l12[0]; var setFilterSjNo = _l12[1];
+  var _sr1 = React.useState(false); var syncReturLoading = _sr1[0]; var setSyncReturLoading = _sr1[1];
+  var _sr2 = React.useState(null); var syncReturMsg = _sr2[0]; var setSyncReturMsg = _sr2[1];
   // Claim modal state (for unclaimed PI rows)
   var _cm = React.useState(null); var claimModal = _cm[0]; var setClaimModal = _cm[1];
   // Summary state
@@ -52084,7 +52087,23 @@ function DocArchivePage(props) {
         ),
         perm.isSupervisor && summary && React.createElement('div', { style:{ fontSize:12, color:'var(--text3)', textAlign:'right' } },
           'Total: ', React.createElement('strong',{style:{color:'var(--text)'}}, summary.total||0), ' transaksi'
-        )
+        ),
+        perm.isOwner && React.createElement('button', {
+          disabled: syncReturLoading,
+          title: 'Scan Accurate untuk PRT baru, auto-clear PI yang punya retur',
+          onClick: function() {
+            setSyncReturLoading(true); setSyncReturMsg(null);
+            apiCall('/sync-retur', { method:'GET' })
+              .then(function(r) {
+                setSyncReturMsg(r.marked > 0 ? (r.marked + ' PI ditandai retur') : 'Tidak ada retur baru');
+                setSyncTick(function(n){ return n+1; });
+                setTimeout(function(){ setSyncReturMsg(null); }, 5000);
+              })
+              .catch(function(e) { setSyncReturMsg('Error: ' + e.message); setTimeout(function(){ setSyncReturMsg(null); }, 5000); })
+              .finally(function(){ setSyncReturLoading(false); });
+          },
+          style:{ background:'none', border:'1px solid var(--purple,#a78bfa)', color:'var(--purple,#a78bfa)', borderRadius:7, padding:'6px 12px', fontSize:12, cursor: syncReturLoading ? 'default' : 'pointer', opacity: syncReturLoading ? 0.6 : 1, whiteSpace:'nowrap' }
+        }, syncReturLoading ? '⏳ Sync...' : (syncReturMsg || '🔄 Sync Retur'))
       )
     ),
     (view === 'list' || view === 'pi-search') && SummaryBar(),
