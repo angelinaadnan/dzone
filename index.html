@@ -49233,10 +49233,22 @@ function BuatFPPage() {
   var _errMsg = React.useState('');
   var errMsg = _errMsg[0]; var setErrMsg = _errMsg[1];
   var pollRef = React.useRef(null);
+  var _queueInfo = React.useState(null);
+  var queueInfo = _queueInfo[0]; var setQueueInfo = _queueInfo[1];
+  var queuePollRef = React.useRef(null);
 
-  // Bersihkan polling saat unmount
+  // Poll status antrian + bersihkan saat unmount
   React.useEffect(function() {
-    return function() { if (pollRef.current) clearInterval(pollRef.current); };
+    function pollQueue() {
+      fetch(FP_CONNECTOR + '/api/coretax/run-fp-queue', { headers: { 'X-API-Key': FP_KEY } })
+        .then(function(r) { return r.json(); }).then(setQueueInfo).catch(function() {});
+    }
+    pollQueue();
+    queuePollRef.current = setInterval(pollQueue, 15000);
+    return function() {
+      if (pollRef.current) clearInterval(pollRef.current);
+      if (queuePollRef.current) clearInterval(queuePollRef.current);
+    };
   }, []);
 
   function addRow() { setRows(function(r) { return r.concat(['']); }); }
@@ -49279,6 +49291,11 @@ function BuatFPPage() {
         })
         .then(function(data) {
           failCount = 0;
+          // Job masih antrian — tunggu giliran
+          if (data.status === 'queued') {
+            setJob(function(j) { return Object.assign({}, j || {}, { queued: true }); });
+            return;
+          }
           var sig = (data.done || 0) + '|' + (data.current || '') + '|' + (data.logs || '').length;
           if (sig !== lastSig) { lastSig = sig; lastProgressAt = Date.now(); }
           setStallMin(Math.floor((Date.now() - lastProgressAt) / 60000));
@@ -49322,10 +49339,12 @@ function BuatFPPage() {
       headers: { 'X-API-Key': FP_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ invoices: invoices }),
     })
-      .then(function(res) { return res.json(); })
-      .then(function(data) {
+      .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
+      .then(function(resp) {
+        var data = resp.data;
         if (!data.jobId) throw new Error(data.error || 'Server tidak kirim jobId');
-        setJob({ jobId: data.jobId, total: invoices.length, done: 0, current: null, results: [], successCount: 0 });
+        var queued = data.status === 'queued';
+        setJob({ jobId: data.jobId, total: invoices.length, done: 0, current: null, results: [], successCount: 0, queued: queued, position: data.position || 0 });
         startPolling(data.jobId, invoices.length);
       })
       .catch(function(err) { setErrMsg(err.message || 'Koneksi gagal'); setStatus('error'); });
@@ -49360,6 +49379,17 @@ function BuatFPPage() {
       e2('button', { style: Object.assign({}, btnGhost, { marginTop: 4 }), onClick: addRow }, '+ Tambah Invoice')
     ),
 
+    // ── Panel antrian ─────────────────────────────────────────────────────────
+    queueInfo && queueInfo.running && e2('div', { style: { background: 'rgba(245,158,11,.1)', borderRadius: 7, padding: '10px 14px', marginBottom: 14, fontSize: 13, border: '1px solid rgba(245,158,11,.3)' } },
+      e2('span', { style: { color: '#f59e0b', fontWeight: 600 } }, '🔄 Bot sedang berjalan'),
+      e2('span', { style: { color: 'var(--muted)', marginLeft: 8 } },
+        queueInfo.running.invoices && queueInfo.running.invoices.length + ' invoice',
+        queueInfo.running.stale ? ' — ⚠️ berjalan > 45 menit' : ''
+      ),
+      queueInfo.queueLength > 0 && e2('span', { style: { color: 'var(--muted)', marginLeft: 8 } },
+        '· ' + queueInfo.queueLength + ' job menunggu')
+    ),
+
     errMsg ? e2('div', { style: { background: 'rgba(239,68,68,.1)', color: '#ef4444', borderRadius: 7, padding: '10px 14px', marginBottom: 16, fontSize: 13, whiteSpace: 'pre-line' } }, errMsg) : null,
 
     e2('button', {
@@ -49369,13 +49399,16 @@ function BuatFPPage() {
     }, isLoading ? '⏳ Sedang proses...' : '🚀 Buat Faktur Pajak'),
 
     // ── Progress card ─────────────────────────────────────────────────────────
-    isLoading && job && e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20, borderLeft: '3px solid var(--accent)' }) },
-      e2('div', { style: { fontWeight: 600, marginBottom: 8 } },
-        '⏳ Pipeline berjalan… (' + (job.done || 0) + '/' + (job.total || 0) + ' selesai)'),
-      job.current && e2('div', { style: { fontSize: 13, color: 'var(--muted)' } },
+    isLoading && job && e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20, borderLeft: '3px solid ' + (job.queued ? '#f59e0b' : 'var(--accent)') }) },
+      job.queued
+        ? e2('div', { style: { fontWeight: 600, marginBottom: 8, color: '#f59e0b' } },
+            '⏳ Dalam antrian' + (job.position > 0 ? ' (posisi ' + job.position + ')' : '') + ' — menunggu bot selesai…')
+        : e2('div', { style: { fontWeight: 600, marginBottom: 8 } },
+            '⏳ Pipeline berjalan… (' + (job.done || 0) + '/' + (job.total || 0) + ' selesai)'),
+      !job.queued && job.current && e2('div', { style: { fontSize: 13, color: 'var(--muted)' } },
         'Sedang proses: ' + job.current),
       e2('div', { style: { fontSize: 12, color: 'var(--muted)', marginTop: 6 } },
-        'Cek Accurate → Sheet → Drive → Coretax, kerjakan yang belum. Halaman ini update tiap 5 detik.'),
+        job.queued ? 'Halaman ini update otomatis saat giliran tiba.' : 'Cek Accurate → Sheet → Drive → Coretax, kerjakan yang belum. Halaman ini update tiap 5 detik.'),
       stallMin >= FP_STALL_MIN && e2('div', { style: { marginTop: 10, background: 'rgba(245,158,11,.12)', color: '#f59e0b', borderRadius: 6, padding: '8px 12px', fontSize: 13 } },
         '⚠️ Tidak ada progres selama ' + stallMin + ' menit. Proses mungkin macet — cek layar Mac Air (browser Coretax) atau hubungi admin sistem.')
     ),
