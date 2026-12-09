@@ -51200,6 +51200,7 @@ function DocArchivePage(props) {
     canReassign:  !!(ua.doc_supervisor || ua.doc_owner),
     isSupervisor: !!(ua.doc_supervisor || ua.doc_owner),
     isOwner:      !!ua.doc_owner,
+    canSyncRetur: !!(ua.doc_owner || ['admin','ops','admin_online'].includes(ua.role)),
   };
 
   // JWT state
@@ -52088,7 +52089,7 @@ function DocArchivePage(props) {
         perm.isSupervisor && summary && React.createElement('div', { style:{ fontSize:12, color:'var(--text3)', textAlign:'right' } },
           'Total: ', React.createElement('strong',{style:{color:'var(--text)'}}, summary.total||0), ' transaksi'
         ),
-        perm.isOwner && React.createElement('button', {
+        perm.canSyncRetur && React.createElement('button', {
           disabled: syncReturLoading,
           title: 'Scan Accurate untuk PRT baru, auto-clear PI yang punya retur',
           onClick: function() {
