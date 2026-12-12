@@ -4900,16 +4900,11 @@ function App() {
   var TANYA_SKU_ROLES = ['admin', 'ops', 'admin_online'];
   var accurateSection = ACCURATE_USERS.includes(userName) ? [
     { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
-    { id: 'sales_harian', icon: '📈', label: 'Sales Harian', _inSection: 'accurate' },
     { id: 'tarik_pricelist', icon: '🗒️', label: 'Tarik Pricelist', _inSection: 'accurate' },
     { id: 'revisi_kode_pelanggan', icon: '🔧', label: 'Revisi Data Accurate', _inSection: 'accurate' },
-    { id: 'tanya_kode_sku', icon: '🏷️', label: 'Tanya Kode Barang', _inSection: 'accurate' },
     { id: 'cek_item_transfer', icon: '📦', label: 'Cek Item Transfer', _inSection: 'accurate' },
   ].concat(CEK_INVOICE_USERS.includes(userName) ? [{ id: 'cek_no_invoice', icon: '🔢', label: 'Cek No Invoice', _inSection: 'accurate' }] : [])
-  : (TANYA_SKU_ROLES.includes(role) ? [
-    { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
-    { id: 'tanya_kode_sku', icon: '🏷️', label: 'Tanya Kode Barang', _inSection: 'accurate' },
-  ] : []);
+  : [];
   var _baseNav = (role === 'supervisor' && userName === 'Santo' ? [].concat(_toConsumableArray(ROLE_NAV[role]), [{
     id: 'branch_request',
     icon: '📦',
