@@ -772,7 +772,7 @@ var STOCK_AGING_USERS = ['Liana', 'Angel', 'Santo', 'Jenny', 'Lukas'];
 var PROFIT_DASHBOARD_USERS = ['Liana', 'Angel', 'Santo'];
 // Scan Opname SN (/opname) — samakan dengan functions/_lib/opname-access.js
 var OPNAME_USERS = ['Angel', 'Santo', 'Liana', 'Admin Ratih', 'Ops', 'Admin OL Dinda', 'Aldi', 'Deden', 'GITA'];
-var CEK_INVOICE_USERS = ['Liana', 'Angel', 'GITA'];
+var CEK_INVOICE_USERS = ['Liana', 'Angel', 'GITA', 'Eliwaty'];
 var ISI_CAIR_USERS = ['PUTRI'];
 var ROLE_NAV = {
   sales: [{
@@ -4904,7 +4904,10 @@ function App() {
     { id: 'revisi_kode_pelanggan', icon: '🔧', label: 'Revisi Data Accurate', _inSection: 'accurate' },
     { id: 'cek_item_transfer', icon: '📦', label: 'Cek Item Transfer', _inSection: 'accurate' },
   ].concat(CEK_INVOICE_USERS.includes(userName) ? [{ id: 'cek_no_invoice', icon: '🔢', label: 'Cek No Invoice', _inSection: 'accurate' }] : [])
-  : [];
+  : (role === 'ops' ? [
+    { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
+    { id: 'cek_no_invoice', icon: '🔢', label: 'Cek No Invoice', _inSection: 'accurate' },
+  ] : []);
   var _baseNav = (role === 'supervisor' && userName === 'Santo' ? [].concat(_toConsumableArray(ROLE_NAV[role]), [{
     id: 'branch_request',
     icon: '📦',
@@ -5435,7 +5438,7 @@ function App() {
     userName: userName,
     role: role,
     demoMode: demoMode
-  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), ACCURATE_USERS.includes(userName) && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), CEK_INVOICE_USERS.includes(userName) && page === 'cek_no_invoice' && /*#__PURE__*/React.createElement(CekNoInvoicePage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null), page === 'sop' && /*#__PURE__*/React.createElement(SopPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
+  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), ACCURATE_USERS.includes(userName) && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), (CEK_INVOICE_USERS.includes(userName) || role === 'ops') && page === 'cek_no_invoice' && /*#__PURE__*/React.createElement(CekNoInvoicePage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null), page === 'sop' && /*#__PURE__*/React.createElement(SopPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
     order: selectedOrder,
     onClose: function onClose() {
       return setSelectedOrder(null);
