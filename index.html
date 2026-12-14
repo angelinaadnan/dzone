@@ -4898,11 +4898,13 @@ function App() {
   var SALES_HARIAN_USERS = ['Angel', 'Liana', 'Santo', 'GITA'];
   var ACCURATE_USERS = ['Angel', 'Liana', 'Santo', 'GITA', 'Lukas', 'Eliwaty'];
   var TANYA_SKU_ROLES = ['admin', 'ops', 'admin_online'];
+  var REVISI_INV_ITEM = { id: 'revisi_invoice', icon: '✏️', label: 'Revisi Invoice', _inSection: 'accurate' };
   var accurateSection = ACCURATE_USERS.includes(userName) ? [
     { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
     { id: 'tarik_pricelist', icon: '🗒️', label: 'Tarik Pricelist', _inSection: 'accurate' },
     { id: 'revisi_kode_pelanggan', icon: '🔧', label: 'Revisi Data Accurate', _inSection: 'accurate' },
     { id: 'cek_item_transfer', icon: '📦', label: 'Cek Item Transfer', _inSection: 'accurate' },
+    REVISI_INV_ITEM,
   ].concat(CEK_INVOICE_USERS.includes(userName) ? [{ id: 'cek_no_invoice', icon: '🔢', label: 'Cek No Invoice', _inSection: 'accurate' }] : [])
   : (role === 'ops' ? [
     { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
@@ -4910,7 +4912,11 @@ function App() {
     { id: 'revisi_kode_pelanggan', icon: '🔧', label: 'Revisi Data Accurate', _inSection: 'accurate' },
     { id: 'cek_item_transfer', icon: '📦', label: 'Cek Item Transfer', _inSection: 'accurate' },
     { id: 'cek_no_invoice', icon: '🔢', label: 'Cek No Invoice', _inSection: 'accurate' },
-  ] : []);
+    REVISI_INV_ITEM,
+  ] : (['admin', 'admin_online'].includes(role) || userName === 'TC LUVI' ? [
+    { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
+    REVISI_INV_ITEM,
+  ] : []));
   var _baseNav = (role === 'supervisor' && userName === 'Santo' ? [].concat(_toConsumableArray(ROLE_NAV[role]), [{
     id: 'branch_request',
     icon: '📦',
@@ -5441,7 +5447,7 @@ function App() {
     userName: userName,
     role: role,
     demoMode: demoMode
-  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), (ACCURATE_USERS.includes(userName) || role === 'ops') && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), (CEK_INVOICE_USERS.includes(userName) || role === 'ops') && page === 'cek_no_invoice' && /*#__PURE__*/React.createElement(CekNoInvoicePage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null), page === 'sop' && /*#__PURE__*/React.createElement(SopPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
+  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), (ACCURATE_USERS.includes(userName) || role === 'ops') && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), (CEK_INVOICE_USERS.includes(userName) || role === 'ops') && page === 'cek_no_invoice' && /*#__PURE__*/React.createElement(CekNoInvoicePage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null), page === 'revisi_invoice' && /*#__PURE__*/React.createElement(RevisiInvoicePage, null), page === 'sop' && /*#__PURE__*/React.createElement(SopPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
     order: selectedOrder,
     onClose: function onClose() {
       return setSelectedOrder(null);
@@ -54021,6 +54027,86 @@ function CekNoInvoicePage() {
         })
       )
     ) : (cniData && cniData.total === 0 ? e2('div', { style: { padding: 24, textAlign: 'center', color: 'var(--text2)' } }, 'Tidak ada invoice untuk ' + MONTH_LABELS[cniMonth-1] + ' ' + cniYear) : null)
+  );
+}
+
+// ─── RevisiInvoicePage ───────────────────────────────────────────────────────
+var RI_CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
+var RI_API_KEY   = 'dzone-connector-secret-2026';
+var RI_SHEET_LINK = 'https://docs.google.com/spreadsheets/d/1pKzBFxVhxCHjIoZTz1OCBGnFQWtwk0crKIZVCMDaLYs/edit#gid=628570411';
+
+function RevisiInvoicePage() {
+  var e2 = React.createElement;
+  var _user = useUser();
+  var userName = _user.userName; var db = _user.db || 'group';
+
+  var _si   = React.useState(''); var siNo = _si[0]; var setSiNo = _si[1];
+  var _db   = React.useState(db === 'adl' ? 'adl' : 'group'); var selDb = _db[0]; var setSelDb = _db[1];
+  var _st   = React.useState('idle'); var state = _st[0]; var setState = _st[1];
+  var _msg  = React.useState(''); var msg = _msg[0]; var setMsg = _msg[1];
+  var _cnt  = React.useState(null); var cnt = _cnt[0]; var setCnt = _cnt[1];
+
+  function handleSubmit(ev) {
+    ev.preventDefault();
+    var trimmed = siNo.trim();
+    if (!trimmed) return;
+    setState('loading'); setMsg(''); setCnt(null);
+    fetch(RI_CONNECTOR + '/api/invoice/revisi-request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': RI_API_KEY },
+      body: JSON.stringify({ noInvoice: trimmed, db: selDb, requestedBy: userName }),
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(r){
+      if (r.ok) {
+        setState('ok');
+        setMsg('Invoice ' + r.noInvoice + ' (' + (r.customer||'') + ', ' + r.itemCount + ' item) sudah dikirim ke Lukas via WA. Edit di Sheet lalu klik Submit ke Accurate.');
+        setCnt(r.itemCount);
+      } else {
+        setState('error');
+        setMsg(r.error || 'Gagal');
+      }
+    })
+    .catch(function(e){ setState('error'); setMsg(e.message); });
+  }
+
+  var cardStyle = { background: 'var(--card)', borderRadius: 12, padding: '20px 20px 24px', maxWidth: 480, margin: '0 auto' };
+  var labelStyle = { fontSize: 13, color: 'var(--text2)', marginBottom: 4, display: 'block' };
+  var inputStyle = { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text)', fontSize: 15, boxSizing: 'border-box' };
+  var btnStyle = { width: '100%', padding: '11px 0', borderRadius: 8, background: 'var(--accent)', color: '#fff', fontWeight: 600, fontSize: 15, border: 'none', cursor: 'pointer', marginTop: 16 };
+  var alertOk  = { background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', borderRadius: 8, padding: '12px 14px', marginTop: 16, fontSize: 14, color: 'var(--text)' };
+  var alertErr = { background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, padding: '12px 14px', marginTop: 16, fontSize: 14, color: 'var(--text)' };
+
+  return e2('div', { style: { padding: '24px 16px' } },
+    e2('h2', { style: { marginBottom: 20, fontSize: 18, fontWeight: 700 } }, '✏️ Revisi Invoice'),
+    e2('div', { style: cardStyle },
+      e2('form', { onSubmit: handleSubmit },
+        e2('label', { style: labelStyle }, 'No Invoice'),
+        e2('input', {
+          style: inputStyle, placeholder: 'Contoh: 2026/12/00043/BE',
+          value: siNo, onChange: function(ev){ setSiNo(ev.target.value); setState('idle'); setMsg(''); },
+        }),
+        e2('label', { style: Object.assign({}, labelStyle, { marginTop: 14 }) }, 'Database'),
+        e2('select', {
+          style: Object.assign({}, inputStyle, { cursor: 'pointer' }),
+          value: selDb, onChange: function(ev){ setSelDb(ev.target.value); },
+        },
+          e2('option', { value: 'group' }, 'Group (131948)'),
+          e2('option', { value: 'adl' }, 'ADL (74419)'),
+        ),
+        e2('button', { style: btnStyle, type: 'submit', disabled: state === 'loading' || !siNo.trim() },
+          state === 'loading' ? 'Mengirim…' : '📤 Minta Revisi ke Lukas'
+        ),
+      ),
+      state === 'ok' && e2('div', { style: alertOk },
+        e2('div', { style: { marginBottom: 8 } }, '✅ ' + msg),
+        e2('a', { href: RI_SHEET_LINK, target: '_blank', style: { color: 'var(--accent)', fontWeight: 600, fontSize: 14 } }, '📋 Buka Sheet REV INV →'),
+      ),
+      state === 'error' && e2('div', { style: alertErr }, '❌ ' + msg),
+    ),
+    e2('div', { style: { maxWidth: 480, margin: '16px auto 0', fontSize: 13, color: 'var(--text2)', lineHeight: 1.6 } },
+      e2('b', null, 'Cara pakai:'), ' Input no invoice → klik Minta Revisi → WA otomatis ke Lukas → Lukas edit di Sheet (Qty/Harga/tambah/hapus item) → Lukas klik Submit ke Accurate → kamu dapat notif WA.'
+    )
   );
 }
 
