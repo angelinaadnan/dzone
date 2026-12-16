@@ -4898,7 +4898,8 @@ function App() {
   var SALES_HARIAN_USERS = ['Angel', 'Liana', 'Santo', 'GITA'];
   var ACCURATE_USERS = ['Angel', 'Liana', 'Santo', 'GITA', 'Lukas', 'Eliwaty'];
   var TANYA_SKU_ROLES = ['admin', 'ops', 'admin_online'];
-  var REVISI_INV_ITEM = { id: 'revisi_invoice', icon: '✏️', label: 'Revisi Invoice', _inSection: 'accurate' };
+  var REVISI_INV_ITEM = { id: 'revisi_invoice', icon: '✏️', label: 'Revisi Invoice Price', _inSection: 'accurate' };
+  var REVISI_INV_CABANG = ['TC LUVI', 'PS DARTIK', 'PS TITI'];
   var accurateSection = ACCURATE_USERS.includes(userName) ? [
     { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
     { id: 'tarik_pricelist', icon: '🗒️', label: 'Tarik Pricelist', _inSection: 'accurate' },
@@ -4913,7 +4914,7 @@ function App() {
     { id: 'cek_item_transfer', icon: '📦', label: 'Cek Item Transfer', _inSection: 'accurate' },
     { id: 'cek_no_invoice', icon: '🔢', label: 'Cek No Invoice', _inSection: 'accurate' },
     REVISI_INV_ITEM,
-  ] : (['admin', 'admin_online'].includes(role) || userName === 'TC LUVI' ? [
+  ] : (['admin', 'admin_online'].includes(role) || REVISI_INV_CABANG.includes(userName) ? [
     { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
     REVISI_INV_ITEM,
   ] : []));
@@ -54070,9 +54071,9 @@ function RevisiInvoicePage() {
     .catch(function(e){ setState('error'); setMsg(e.message); });
   }
 
-  var cardStyle = { background: 'var(--card)', borderRadius: 12, padding: '20px 20px 24px', maxWidth: 480, margin: '0 auto' };
+  var cardStyle = { background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 12, padding: '20px 20px 24px', maxWidth: 480, margin: '0 auto' };
   var labelStyle = { fontSize: 13, color: 'var(--text2)', marginBottom: 4, display: 'block' };
-  var inputStyle = { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text)', fontSize: 15, boxSizing: 'border-box' };
+  var inputStyle = { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg3)', color: 'var(--text)', fontSize: 15, boxSizing: 'border-box' };
   var btnStyle = { width: '100%', padding: '11px 0', borderRadius: 8, background: 'var(--accent)', color: '#fff', fontWeight: 600, fontSize: 15, border: 'none', cursor: 'pointer', marginTop: 16 };
   var alertOk  = { background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', borderRadius: 8, padding: '12px 14px', marginTop: 16, fontSize: 14, color: 'var(--text)' };
   var alertErr = { background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, padding: '12px 14px', marginTop: 16, fontSize: 14, color: 'var(--text)' };
