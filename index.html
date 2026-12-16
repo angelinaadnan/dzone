@@ -5448,7 +5448,7 @@ function App() {
     userName: userName,
     role: role,
     demoMode: demoMode
-  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), (ACCURATE_USERS.includes(userName) || role === 'ops') && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), (CEK_INVOICE_USERS.includes(userName) || role === 'ops') && page === 'cek_no_invoice' && /*#__PURE__*/React.createElement(CekNoInvoicePage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null), page === 'revisi_invoice' && /*#__PURE__*/React.createElement(RevisiInvoicePage, null), page === 'sop' && /*#__PURE__*/React.createElement(SopPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
+  }), page === 'sales_harian' && /*#__PURE__*/React.createElement(SalesHarianPage, null), page === 'tarik_pricelist' && /*#__PURE__*/React.createElement(TarikPricelistPage, null), page === 'revisi_kode_pelanggan' && /*#__PURE__*/React.createElement(RevisiKodePelangganPage, null), (ACCURATE_USERS.includes(userName) || role === 'ops') && page === 'cek_item_transfer' && /*#__PURE__*/React.createElement(CekItemTransferPage, null), (CEK_INVOICE_USERS.includes(userName) || role === 'ops') && page === 'cek_no_invoice' && /*#__PURE__*/React.createElement(CekNoInvoicePage, null), page === 'tanya_kode_sku' && /*#__PURE__*/React.createElement(TanyaKodeSKUPage, null), page === 'buat_fp' && /*#__PURE__*/React.createElement(BuatFPPage, null), page === 'revisi_fp' && /*#__PURE__*/React.createElement(RevisiFPPage, null), page === 'batal_fp' && /*#__PURE__*/React.createElement(BatalFPPage, null), page === 'revisi_invoice' && /*#__PURE__*/React.createElement(RevisiInvoicePage, { userName: userName }), page === 'sop' && /*#__PURE__*/React.createElement(SopPage, null)), selectedOrder && /*#__PURE__*/React.createElement(OrderDetailModal, {
     order: selectedOrder,
     onClose: function onClose() {
       return setSelectedOrder(null);
@@ -54036,10 +54036,10 @@ var RI_CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
 var RI_API_KEY   = 'dzone-connector-secret-2026';
 var RI_SHEET_LINK = 'https://docs.google.com/spreadsheets/d/1pKzBFxVhxCHjIoZTz1OCBGnFQWtwk0crKIZVCMDaLYs/edit#gid=628570411';
 
-function RevisiInvoicePage() {
+function RevisiInvoicePage(props) {
   var e2 = React.createElement;
-  var _user = useUser();
-  var userName = _user.userName; var db = _user.db || 'group';
+  var userName = props.userName || '';
+  var db = 'group';
 
   var _si   = React.useState(''); var siNo = _si[0]; var setSiNo = _si[1];
   var _db   = React.useState(db === 'adl' ? 'adl' : 'group'); var selDb = _db[0]; var setSelDb = _db[1];
