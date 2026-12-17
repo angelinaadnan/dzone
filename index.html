@@ -49222,6 +49222,31 @@ function SopPage() {
         'Pastikan nominal pencairan dan nama marketplace tidak tertukar — TOPED DZ / TOPED DZ POINS / TOPED DZTC.',
         'Input no. PO di faktur penjualan dengan benar — jangan sampai salah atau kosong.',
       ])
+    ),
+
+    /* ══════════ SOP REVISI INVOICE PRICE ══════════ */
+    e2('div', { style: divider }),
+    e2('div', { style: secHead }, '✏️ SOP REVISI INVOICE PRICE'),
+
+    e2('div', { style: card },
+      e2('div', { style: ttl }, '📋 Langkah-Langkah'),
+      steps([
+        'Buka web dzone → menu Revisi Invoice Price.',
+        'Masukkan No. Invoice yang ingin direvisi → klik Minta Revisi.',
+        'Hubungi Lukas langsung untuk acc harga baru.',
+        'Lukas isi Harga Baru di sistem — tunggu konfirmasi.',
+        'Kalau tanda ✅ sudah muncul → invoice sudah direvisi otomatis di Accurate. Peminta akan dapat notif WA.',
+        'Refresh Accurate → print invoice seperti biasa.',
+      ])
+    ),
+
+    e2('div', { style: card },
+      e2('div', { style: ttl }, '⚠️ Catatan Penting'),
+      bullets([
+        'Fitur ini hanya untuk TC LUVI, PS DARTIK/TITI, Ops, dan Admin yang berwenang.',
+        'Revisi hanya bisa dilakukan oleh Lukas — admin tidak bisa ubah harga sendiri.',
+        'Jangan print invoice sebelum tanda ✅ muncul di sheet.',
+      ])
     )
   );
 }
