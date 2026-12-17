@@ -4948,7 +4948,7 @@ function App() {
     // 3. ACCURATE section
     .concat(accurateSection)
     // 4. FAKTUR PAJAK section
-    .concat((['admin','ops','admin_online'].includes(role) || ['Eliwaty','GITA','Liana'].includes(userName)) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
+    .concat(['Admin Ratih','Ops','Admin OL Dinda','Liana','Eliwaty','GITA'].includes(userName) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
     // 5. ISI Cair & Lunas (hanya PUTRI)
     .concat(ISI_CAIR_USERS.includes(userName) ? [{ id: 'isi_cair', icon: '💰', label: 'ISI Cair & Lunas' }] : [])
     // 6. Sisa item non-KPI (kecuali Absensi — dipindah ke bawah)
