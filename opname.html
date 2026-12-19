@@ -313,15 +313,31 @@
   $('focuswarn').onclick = focusBox;
   $('b-kbd').onclick = function () { st.kbd = !st.kbd; box.setAttribute('inputmode', st.kbd ? 'text' : 'none'); $('b-kbd').style.background = st.kbd ? '#2563eb' : ''; box.blur(); setTimeout(focusBox, 50); };
   box.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); var v = box.value; box.value = ''; submit(v); }
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      // scanner 2D bisa mengirim isi QR per baris (Enter di tiap baris) → kumpulkan baris yang masuk beruntun jadi 1 scan
+      e.preventDefault(); lineBuf.push(box.value); box.value = '';
+      clearTimeout(lineT); lineT = setTimeout(function () { var v = lineBuf.join('\n'); lineBuf = []; submit(v); }, 150);
+    }
   });
+  var lineBuf = [], lineT = null;
 
   // ── kirim scan (dengan antrean offline)
   function qKey() { return 'opname_q_' + (st.sesi && st.sesi.id); }
   function qGet() { try { return JSON.parse(localStorage.getItem(qKey()) || '[]'); } catch (_) { return []; } }
   function qSet(q) { try { localStorage.setItem(qKey(), JSON.stringify(q)); } catch (_) {} showQueue(); }
   function showQueue() { var n = qGet().length; $('queue').classList.toggle('hide', !n); $('queue').textContent = '📶 ' + n + ' scan tertunda (koneksi putus) — terkirim otomatis saat online'; }
+  // Isi QR dus bisa berisi beberapa SN + teks lain (model, QTY). Pecah jadi potongan.
+  function snParts(raw) {
+    var seen = {}, out = [];
+    String(raw || '').toUpperCase().split(/[\s,;|:=]+/).forEach(function (t) {
+      t = t.replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, '');
+      if (t.length >= 3 && t.length <= 60 && !seen[t]) { seen[t] = 1; out.push(t); }
+    });
+    return out;
+  }
   function submit(raw) {
+    var parts = snParts(raw);
+    if (parts.length > 1) return submitQr(parts);
     var sn = String(raw || '').replace(/\s+/g, '').toUpperCase();
     if (!sn) return;
     if (sn.length < 3) { showResult({ hasil: 'gagal', sn: sn, msg: 'SN terlalu pendek' }); return; }
@@ -332,14 +348,50 @@
         else showResult({ hasil: 'gagal', sn: sn, msg: e.message });
       });
   }
-  function send(sn, device) { return api('/sesi/' + st.sesi.id + '/scan', { method: 'POST', body: { sn: sn, device: device } }); }
+  function send(sn, device, qr) { var b = { sn: sn, device: device }; if (qr) b.dari_qr = true; return api('/sesi/' + st.sesi.id + '/scan', { method: 'POST', body: b }); }
+  // 1 QR = beberapa SN: kirim satu per satu; potongan yang tidak ada di stok Accurate diabaikan server
+  function submitQr(parts) {
+    var res = [], i = 0;
+    $('result').className = 'r-menunggu';
+    $('result').innerHTML = '<div class="h">📦 QR: ' + parts.length + ' kode</div><div class="s">Memproses…</div>';
+    (function next() {
+      if (i >= parts.length) { showMulti(res); refreshSoon(); return; }
+      var sn = parts[i++];
+      if (qGet().length) { var q0 = qGet(); q0.push({ sn: sn, device: DEVICE, qr: 1 }); qSet(q0); res.push({ sn: sn, hasil: 'menunggu' }); return next(); }
+      send(sn, DEVICE, true).then(function (d) { res.push(d); if (d.angka) $('s-nums').innerHTML = nums(d.angka); })
+        .catch(function (e) {
+          if (!e.http || e.http >= 500) { var q = qGet(); q.push({ sn: sn, device: DEVICE, qr: 1 }); qSet(q); res.push({ sn: sn, hasil: 'menunggu' }); }
+          else res.push({ sn: sn, hasil: 'gagal', msg: e.message });
+        }).then(next);
+    })();
+  }
+  function showMulti(res) {
+    var sn = res.filter(function (d) { return d.hasil !== 'diabaikan'; });
+    var ign = res.filter(function (d) { return d.hasil === 'diabaikan'; });
+    var el = $('result');
+    if (res.some(function (d) { return d.hasil === 'belum_siap'; })) {
+      el.className = 'r-menunggu'; el.innerHTML = '<div class="h">⏳ DATA BELUM SIAP</div><div class="s">Tunggu data Accurate selesai ditarik, lalu scan ulang QR ini.</div>'; feedback('menunggu'); return;
+    }
+    if (!sn.length) {
+      el.className = 'r-tidak_dikenal';
+      el.innerHTML = '<div class="h">❌ QR: TIDAK ADA SN YANG COCOK</div><div class="s">Tidak ada SN dari QR ini di data stok Accurate. Tidak ada yang dicatat.</div><div class="sn">' + esc(ign.map(function (d) { return d.sn; }).join(' · ')) + '</div>';
+      feedback('tidak_dikenal'); return;
+    }
+    var rank = ['gagal', 'lokasi_lain', 'dobel', 'menunggu', 'sesuai'], worst = 'sesuai';
+    sn.forEach(function (d) { if (rank.indexOf(d.hasil) < rank.indexOf(worst)) worst = d.hasil; });
+    el.className = 'r-' + worst;
+    el.innerHTML = '<div class="h">📦 ' + sn.length + ' SN dari QR</div><div class="s">' + sn.map(function (d) {
+      return '<div><span class="sn">' + esc(d.sn) + '</span> — ' + (LBL[d.hasil] || '⚠️ GAGAL') + (d.hasil === 'lokasi_lain' ? ' (' + esc(d.gudang) + ')' : '') + '</div>';
+    }).join('') + (ign.length ? '<div class="mut" style="opacity:.8;margin-top:4px">Diabaikan (bukan SN stok): ' + esc(ign.map(function (d) { return d.sn; }).join(', ')) + '</div>' : '') + '</div>';
+    feedback(worst);
+  }
   var flushing = false;
   function flushQueue() {
     if (flushing || !st.sesi || !st.token) return; var q = qGet(); if (!q.length) { showQueue(); return; }
-    flushing = true;
-    send(q[0].sn, q[0].device).then(function (d) { q.shift(); qSet(q); if (d.hasil !== 'sesuai') showResult(Object.assign({ msg: 'dari antrean' }, d)); })
+    flushing = true; var later = false;
+    send(q[0].sn, q[0].device, q[0].qr).then(function (d) { if (d.hasil === 'belum_siap') { later = true; return; } q.shift(); qSet(q); if (d.hasil !== 'sesuai' && d.hasil !== 'diabaikan' && d.hasil !== 'belum_siap') showResult(Object.assign({ msg: 'dari antrean' }, d)); })
       .catch(function (e) { if (e.http && e.http < 500) { q.shift(); qSet(q); } })
-      .finally(function () { flushing = false; if (qGet().length) setTimeout(flushQueue, 400); else refreshSoon(); });
+      .finally(function () { flushing = false; if (later) return; if (qGet().length) setTimeout(flushQueue, 400); else refreshSoon(); });
   }
   setInterval(flushQueue, 5000);
   var rsT = null; function refreshSoon() { clearTimeout(rsT); rsT = setTimeout(refresh, 600); }
