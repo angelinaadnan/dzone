@@ -54075,7 +54075,8 @@ function MarkupListPage(props) {
     return React.createElement('span', { style: { display: 'inline-block', padding: '2px 9px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: warna + '22', color: warna, whiteSpace: 'nowrap' } }, teks);
   };
   var statusRefundPill = function(r) {
-    if (r.statusRefund === 'Sudah ditransfer') return pill('Sudah ditransfer', '#16a34a');
+    // DONE di kolom PUTRI = refund selesai diproses (bisa ditransfer, bisa sudah dipotong langsung saat bayar unit)
+    if (r.statusRefund === 'Selesai diproses' || r.statusRefund === 'Sudah ditransfer') return pill('Selesai diproses', '#16a34a');
     return pill('Belum diproses', '#d97706');
   };
   var statusBayarPill = function(r) {
