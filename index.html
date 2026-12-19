@@ -777,8 +777,8 @@ var CEK_INVOICE_USERS = ['Liana', 'Angel', 'GITA', 'Eliwaty'];
 var ISI_CAIR_USERS = ['PUTRI'];
 
 // ─── MARK UP LIST: siapa melihat apa (dikonfirmasi user 19/12/2026) ───
-// Data dibaca dari tab "Markup_Web" (Sheet GPTC) yang dipublikasikan sebagai CSV.
-var MARKUP_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRNT2vbLH0yQ9VejluiggNZV5zo8Juo_x_ZYg-FTaDx67mJWWby1ZkpbRNpuuH-0MdnAxTEybr_HEdO/pub?gid=1283794554&single=true&output=csv';
+// Data dibaca dari tab "Markup_Web" (Sheet GPTC) lewat fungsi server /api/markup-list.
+var MARKUP_API_URL = '/api/markup-list'; // link CSV disimpan di server (functions/api/markup-list.js), bukan di halaman ini
 var MARKUP_LIHAT_SEMUA = ['Angel', 'Liana', 'PUTRI'];
 var MARKUP_GRUP = {
   'TC LUVI': ['RIZAL','ULIN','APRIL','RIA','SALZABIL','ARYA','DEFA','SANDI','FAJAR','DERI','MAHESA','GUSTI','MONA'],
@@ -54040,7 +54040,7 @@ function MarkupListPage(props) {
   var _f = React.useState('semua'); var filterStatus = _f[0]; var setFilterStatus = _f[1];
   function muat() {
     setLoading(true); setErr(null);
-    fetch(MARKUP_CSV_URL + '&t=' + Date.now())
+    fetch(MARKUP_API_URL + '?t=' + Date.now())
       .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(function(t) {
         var rows = markupParseCsv(t);
