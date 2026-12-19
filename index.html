@@ -775,6 +775,31 @@ var PROFIT_DASHBOARD_USERS = ['Liana', 'Angel', 'Santo'];
 var OPNAME_USERS = ['Angel', 'Santo', 'Liana', 'Admin Ratih', 'Ops', 'Admin OL Dinda', 'Aldi', 'Deden', 'GITA'];
 var CEK_INVOICE_USERS = ['Liana', 'Angel', 'GITA', 'Eliwaty'];
 var ISI_CAIR_USERS = ['PUTRI'];
+
+// ─── MARK UP LIST: siapa melihat apa (dikonfirmasi user 19/12/2026) ───
+// Data dibaca dari tab "Markup_Web" (Sheet GPTC) yang dipublikasikan sebagai CSV.
+var MARKUP_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRNT2vbLH0yQ9VejluiggNZV5zo8Juo_x_ZYg-FTaDx67mJWWby1ZkpbRNpuuH-0MdnAxTEybr_HEdO/pub?gid=1283794554&single=true&output=csv';
+var MARKUP_LIHAT_SEMUA = ['Angel', 'Liana', 'PUTRI'];
+var MARKUP_GRUP = {
+  'TC LUVI': ['RIZAL','ULIN','APRIL','RIA','SALZABIL','ARYA','DEFA','SANDI','FAJAR','DERI','MAHESA','GUSTI','MONA'],
+  'PS DARTIK': ['DARTIK','TITI','DWI'],
+  'PS TITI': ['DARTIK','TITI','DWI'],
+  'PS DWI': ['DARTIK','TITI','DWI']
+};
+// Akun TC individu (TC RIA, TC APRIL, dst.) tidak diberi menu: sudah tercakup TC LUVI. PS TITI/PS DARTIK/PS DWI sama-sama melihat grup PS.
+var MARKUP_USERS_SENDIRI = ['Santo','Jenny','Lukas','Aldi','Eliwaty','Tio','Yuni','Salsa','Ade','Lili'];
+// Mengembalikan null = semua baris; array nama sales (HURUF BESAR) = hanya itu; [] = tidak punya menu.
+function markupSalesBoleh(userName) {
+  if (MARKUP_LIHAT_SEMUA.indexOf(userName) !== -1) return null;
+  if (MARKUP_GRUP[userName]) return MARKUP_GRUP[userName];
+  if (MARKUP_USERS_SENDIRI.indexOf(userName) !== -1) return [String(userName).replace(/^(TC|PS)\s+/i, '').trim().toUpperCase()];
+  return [];
+}
+function markupPunyaMenu(userName) {
+  var b = markupSalesBoleh(userName);
+  return b === null || b.length > 0;
+}
+
 var ROLE_NAV = {
   sales: [{
     id: 'dashboard',
@@ -4952,6 +4977,8 @@ function App() {
     .concat(['Admin Ratih','Ops','Admin OL Dinda','Liana','Eliwaty','GITA'].includes(userName) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
     // 5. ISI Cair & Lunas (hanya PUTRI)
     .concat(ISI_CAIR_USERS.includes(userName) ? [{ id: 'isi_cair', icon: '💰', label: 'ISI Cair & Lunas' }] : [])
+    // 5b. MARK UP LIST (per sales, lihat markupSalesBoleh)
+    .concat(markupPunyaMenu(userName) ? [{ id: 'markup_list', icon: '🏷', label: 'MARK UP LIST' }] : [])
     // 6. Sisa item non-KPI (kecuali Absensi — dipindah ke bawah)
     .concat(_baseNav.slice(_kpiEnd).filter(function(n) { return n.id !== 'absensi'; }))
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
@@ -5435,7 +5462,7 @@ function App() {
     onUpdate: updateCourierTask,
     createdBy: userName,
     createdByRole: "admin_online"
-  }), STOCK_CALC_USERS.includes(userName) && page === 'stock_calculator' && /*#__PURE__*/React.createElement(StockCalculatorPage, null), STOCK_AGING_USERS.includes(userName) && page === 'stock_aging' && /*#__PURE__*/React.createElement(StockAgingPage, null), PROFIT_DASHBOARD_USERS.includes(userName) && page === 'profit_dashboard' && /*#__PURE__*/React.createElement(ProfitDashboardPage, null), ISI_CAIR_USERS.includes(userName) && page === 'isi_cair' && /*#__PURE__*/React.createElement(PutriToolsPage, null), (function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) && page === 'doc_archive' && /*#__PURE__*/React.createElement(DocArchivePage, { userName: userName, userAccount: u }); })(), canAccessPesanBarang && page === 'pesan_barang' && /*#__PURE__*/React.createElement(PesanBarangPage, {
+  }), STOCK_CALC_USERS.includes(userName) && page === 'stock_calculator' && /*#__PURE__*/React.createElement(StockCalculatorPage, null), STOCK_AGING_USERS.includes(userName) && page === 'stock_aging' && /*#__PURE__*/React.createElement(StockAgingPage, null), PROFIT_DASHBOARD_USERS.includes(userName) && page === 'profit_dashboard' && /*#__PURE__*/React.createElement(ProfitDashboardPage, null), ISI_CAIR_USERS.includes(userName) && page === 'isi_cair' && /*#__PURE__*/React.createElement(PutriToolsPage, null), markupPunyaMenu(userName) && page === 'markup_list' && /*#__PURE__*/React.createElement(MarkupListPage, { userName: userName }), (function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) && page === 'doc_archive' && /*#__PURE__*/React.createElement(DocArchivePage, { userName: userName, userAccount: u }); })(), canAccessPesanBarang && page === 'pesan_barang' && /*#__PURE__*/React.createElement(PesanBarangPage, {
     orders: purchaseOrders,
     onSave: savePurchaseOrder,
     onUpdate: updatePurchaseOrder,
@@ -53978,6 +54005,130 @@ function PutriToolsPage() {
     log.length > 0 ? React.createElement('div', { style: { marginTop: 10, background: 'var(--bg2)', borderRadius: 6, padding: '10px 14px', fontSize: 12, fontFamily: 'monospace' } },
       log.map(function(l, i) { return React.createElement('div', { key: i, style: { marginBottom: 2 } }, l); })
     ) : null
+  );
+}
+
+// ─── MarkupListPage ───────────────────────────────────────────────
+// Daftar markup dari Form_Responses2 (via tab Markup_Web, CSV publik), disaring per akun.
+function markupParseCsv(text) {
+  var rows = [], row = [], f = '', q = false;
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(f); f = ''; }
+    else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (ch !== '\r') f += ch;
+  }
+  if (f.length || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function markupParseTgl(t) {
+  var m = String(t || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (!m) return null;
+  return new Date(+m[3], +m[1] - 1, +m[2], +(m[4] || 0), +(m[5] || 0));
+}
+function MarkupListPage(props) {
+  var userName = props.userName;
+  var boleh = markupSalesBoleh(userName);
+  var _d = React.useState(null); var data = _d[0]; var setData = _d[1];
+  var _l = React.useState(true); var loading = _l[0]; var setLoading = _l[1];
+  var _e = React.useState(null); var err = _e[0]; var setErr = _e[1];
+  var _q = React.useState(''); var cari = _q[0]; var setCari = _q[1];
+  var _f = React.useState('semua'); var filterStatus = _f[0]; var setFilterStatus = _f[1];
+  function muat() {
+    setLoading(true); setErr(null);
+    fetch(MARKUP_CSV_URL + '&t=' + Date.now())
+      .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function(t) {
+        var rows = markupParseCsv(t);
+        var list = rows.slice(1).filter(function(r) { return r.length >= 6 && String(r[0]).trim() !== ''; }).map(function(r) {
+          var tgl = markupParseTgl(r[0]);
+          return {
+            tgl: tgl, nama: r[1] || '', nominal: parseFloat(String(r[2] || '').replace(/[^0-9.-]/g, '')) || 0,
+            dept: r[3] || '', sales: String(r[4] || '').trim().toUpperCase(), invoice: r[5] || '', fp: r[6] || '',
+            refund: r[7] || '', statusRefund: r[8] || '', statusBayar: r[9] || ''
+          };
+        });
+        list.sort(function(a, b) { return (b.tgl ? b.tgl.getTime() : 0) - (a.tgl ? a.tgl.getTime() : 0); });
+        setData(list);
+      })
+      .catch(function(e) { setErr(e.message); })
+      .finally(function() { setLoading(false); });
+  }
+  React.useEffect(function() { muat(); }, []);
+  var fmt = function(n) { return n ? 'Rp ' + Math.round(n).toLocaleString('id-ID') : '-'; };
+  var fmtTgl = function(d) { return d ? String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() : '-'; };
+  var milik = (data || []).filter(function(r) { return boleh === null || boleh.indexOf(r.sales) !== -1; });
+  var tampil = milik.filter(function(r) {
+    if (filterStatus === 'refund' && r.statusRefund !== 'Belum diproses') return false;
+    if (filterStatus === 'belumlunas' && /^lunas$/i.test(r.statusBayar.trim())) return false;
+    if (cari) { var k = cari.toLowerCase(); if ((r.nama + ' ' + r.invoice + ' ' + r.sales + ' ' + r.dept).toLowerCase().indexOf(k) === -1) return false; }
+    return true;
+  });
+  var totalNominal = tampil.reduce(function(a, r) { return a + r.nominal; }, 0);
+  var belumRefund = milik.filter(function(r) { return r.statusRefund === 'Belum diproses'; }).length;
+  var belumLunas = milik.filter(function(r) { return !/^lunas$/i.test(r.statusBayar.trim()); }).length;
+  var pill = function(teks, warna) {
+    return React.createElement('span', { style: { display: 'inline-block', padding: '2px 9px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: warna + '22', color: warna, whiteSpace: 'nowrap' } }, teks);
+  };
+  var statusRefundPill = function(r) {
+    if (r.statusRefund === 'Sudah ditransfer') return pill('Sudah ditransfer', '#16a34a');
+    return pill('Belum diproses', '#d97706');
+  };
+  var statusBayarPill = function(r) {
+    var t = r.statusBayar.trim();
+    if (!t) return pill('-', '#6b7280');
+    if (/^lunas$/i.test(t)) return pill('Lunas', '#16a34a');
+    return pill(t, '#dc2626');
+  };
+  var th = { textAlign: 'left', padding: '8px 10px', fontSize: 11, color: 'var(--text2)', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', textTransform: 'uppercase', letterSpacing: '.04em' };
+  var td = { padding: '8px 10px', fontSize: 13, borderBottom: '1px solid var(--border)', verticalAlign: 'top' };
+  var tombol = function(id, label) {
+    var aktif = filterStatus === id;
+    return React.createElement('button', { key: id, onClick: function() { setFilterStatus(id); },
+      style: { padding: '6px 12px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 12, cursor: 'pointer', background: aktif ? '#6c63ff' : 'var(--bg2)', color: aktif ? '#fff' : 'var(--text)' } }, label);
+  };
+  return React.createElement('div', { style: { padding: '28px 24px', maxWidth: 1100 } },
+    React.createElement('h2', { style: { fontSize: 20, marginBottom: 4 } }, 'MARK UP LIST'),
+    React.createElement('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 16 } },
+      boleh === null ? 'Semua sales.' : 'Sales: ' + boleh.join(', ') + '.', ' Nominal = markup sebelum 17%.'),
+    React.createElement('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 } },
+      React.createElement('input', { value: cari, onChange: function(e) { setCari(e.target.value); }, placeholder: 'Cari nama / invoice / sales',
+        style: { padding: '7px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text)', fontSize: 13, minWidth: 220 } }),
+      tombol('semua', 'Semua (' + milik.length + ')'),
+      tombol('refund', 'Refund belum diproses (' + belumRefund + ')'),
+      tombol('belumlunas', 'Belum lunas (' + belumLunas + ')'),
+      React.createElement('button', { onClick: muat, disabled: loading,
+        style: { padding: '6px 12px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 12, cursor: 'pointer', background: 'var(--bg2)', color: 'var(--text)' } }, loading ? 'Memuat...' : 'Muat ulang')),
+    err ? React.createElement('div', { style: { padding: '10px 14px', borderRadius: 6, fontSize: 13, background: 'rgba(239,68,68,0.1)', color: '#dc2626', marginBottom: 12 } }, 'Gagal memuat data: ' + err) : null,
+    loading && !data ? React.createElement('div', { style: { color: 'var(--text2)', fontSize: 13 } }, 'Memuat...') : null,
+    data ? React.createElement('div', { style: { overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 } },
+      React.createElement('table', { style: { width: '100%', borderCollapse: 'collapse', minWidth: 860 } },
+        React.createElement('thead', null, React.createElement('tr', null,
+          ['Tanggal', 'Nama', 'Nominal', 'Dept', 'Sales', 'Invoice', 'Refund', 'Status Refund', 'Status Bayar'].map(function(h, i) {
+            return React.createElement('th', { key: i, style: Object.assign({}, th, i === 2 ? { textAlign: 'right' } : {}) }, h);
+          }))),
+        React.createElement('tbody', null,
+          tampil.length === 0 ? React.createElement('tr', null, React.createElement('td', { colSpan: 9, style: Object.assign({}, td, { textAlign: 'center', color: 'var(--text2)', padding: 24 }) }, 'Belum ada data markup.')) :
+          tampil.map(function(r, i) {
+            return React.createElement('tr', { key: i },
+              React.createElement('td', { style: Object.assign({}, td, { whiteSpace: 'nowrap' }) }, fmtTgl(r.tgl)),
+              React.createElement('td', { style: td }, r.nama),
+              React.createElement('td', { style: Object.assign({}, td, { textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }) }, r.nominal ? fmt(r.nominal) : pill('belum diisi', '#6b7280')),
+              React.createElement('td', { style: td }, r.dept),
+              React.createElement('td', { style: td }, r.sales),
+              React.createElement('td', { style: Object.assign({}, td, { whiteSpace: 'nowrap', fontFamily: 'monospace', fontSize: 12 }) }, r.invoice),
+              React.createElement('td', { style: td }, r.refund),
+              React.createElement('td', { style: td }, statusRefundPill(r)),
+              React.createElement('td', { style: td }, statusBayarPill(r)));
+          }),
+          tampil.length > 0 ? React.createElement('tr', null,
+            React.createElement('td', { colSpan: 2, style: Object.assign({}, td, { fontWeight: 600 }) }, 'Total (' + tampil.length + ' baris)'),
+            React.createElement('td', { style: Object.assign({}, td, { textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }) }, fmt(totalNominal)),
+            React.createElement('td', { colSpan: 6, style: td })) : null))) : null
   );
 }
 
