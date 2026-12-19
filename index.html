@@ -54096,6 +54096,15 @@ function MarkupListPage(props) {
     React.createElement('h2', { style: { fontSize: 20, marginBottom: 4 } }, 'MARK UP LIST'),
     React.createElement('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 16 } },
       boleh === null ? 'Semua sales.' : 'Sales: ' + boleh.join(', ') + '.', ' Nominal = markup sebelum 17%.'),
+    React.createElement('details', { open: true, style: { marginBottom: 16, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg2)', padding: '10px 14px', fontSize: 13, lineHeight: 1.65 } },
+      React.createElement('summary', { style: { cursor: 'pointer', fontWeight: 600 } }, 'Prosedur MARK UP (wajib dibaca)'),
+      React.createElement('ol', { style: { margin: '10px 0 6px', paddingLeft: 20 } },
+        React.createElement('li', null, 'Setelah jualan yang ada mark up, baik invoice langsung lunas maupun dealer masih berutang, sales ', React.createElement('b', null, 'wajib langsung mengisi form mark up'), '.'),
+        React.createElement('li', null, 'Mark up yang sudah diisi muncul di halaman ini (masing-masing sales hanya melihat miliknya). Kolom ', React.createElement('b', null, 'Status Bayar'), ' menunjukkan Lunas atau Belum lunas beserta sisa tagihannya.'),
+        React.createElement('li', null, 'Status Bayar diperbarui otomatis dari Accurate ', React.createElement('b', null, 'setiap hari pukul 23:00 WIB'), '. Invoice yang baru dilunasi tampil Lunas paling lambat keesokan harinya.'),
+        React.createElement('li', null, 'Begitu invoice sudah ', React.createElement('b', null, 'Lunas'), ', sales ', React.createElement('b', null, 'wajib memberi info ke grup mark up'), ' supaya diproses Putri.'),
+        React.createElement('li', null, 'Putri memproses lalu menulis ', React.createElement('b', null, 'DONE'), ' di kolom PUTRI. Di halaman ini Status Refund berubah menjadi ', React.createElement('b', null, 'Selesai diproses'), ' (muncul dalam beberapa menit).')),
+      React.createElement('div', { style: { color: 'var(--text2)' } }, '"Selesai diproses" berarti urusan refund sudah beres: ditransfer, atau tidak perlu transfer karena sudah dipotong langsung saat pembayaran unit.')),
     React.createElement('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 } },
       React.createElement('input', { value: cari, onChange: function(e) { setCari(e.target.value); }, placeholder: 'Cari nama / invoice / sales',
         style: { padding: '7px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text)', fontSize: 13, minWidth: 220 } }),
@@ -54129,7 +54138,8 @@ function MarkupListPage(props) {
           tampil.length > 0 ? React.createElement('tr', null,
             React.createElement('td', { colSpan: 2, style: Object.assign({}, td, { fontWeight: 600 }) }, 'Total (' + tampil.length + ' baris)'),
             React.createElement('td', { style: Object.assign({}, td, { textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }) }, fmt(totalNominal)),
-            React.createElement('td', { colSpan: 6, style: td })) : null))) : null
+            React.createElement('td', { colSpan: 6, style: td })) : null))) : null,
+    data ? React.createElement('p', { style: { color: 'var(--text2)', fontSize: 12, marginTop: 10 } }, 'Status Bayar diperbarui otomatis setiap hari pukul 23:00 WIB. Status Refund berubah setelah Putri menulis DONE.') : null
   );
 }
 
