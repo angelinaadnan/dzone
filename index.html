@@ -49811,6 +49811,7 @@ function BatalFPPage() {
   var FP_CONNECTOR = RKP_CONNECTOR;
   var FP_KEY       = RKP_API_KEY;
 
+  var _si = React.useState(''); var siNo = _si[0]; var setSiNo = _si[1];
   var _fp = React.useState(''); var fpNo = _fp[0]; var setFpNo = _fp[1];
   var _status = React.useState('idle'); var status = _status[0]; var setStatus = _status[1];
   var _job = React.useState(null); var job = _job[0]; var setJob = _job[1];
@@ -49842,13 +49843,15 @@ function BatalFPPage() {
   }
 
   function handleSubmit() {
+    var si = siNo.trim();
     var fp = fpNo.trim().replace(/\s/g, '');
-    if (!fp || fp.length < 10) { setErrMsg('Isi no FP yang akan dibatalkan.'); return; }
+    if (!si || !si.startsWith('SI.')) { setErrMsg('Isi nomor invoice SI. (mis. SI.2026.12.00567).'); return; }
+    if (!fp || fp.length < 10) { setErrMsg('Isi nomor FP (min 10 digit).'); return; }
     setErrMsg(''); setStatus('loading'); setJob(null);
     fetch(FP_CONNECTOR + '/api/coretax/batal-fp', {
       method: 'POST',
       headers: { 'X-API-Key': FP_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fpNumber: fp }),
+      body: JSON.stringify({ siNumber: si, fpNumber: fp }),
     })
       .then(function(res) { return res.json(); })
       .then(function(data) {
@@ -49870,14 +49873,19 @@ function BatalFPPage() {
   return e2('div', { style: { maxWidth: 700, margin: '0 auto', padding: '24px 16px' } },
     e2('h2', { style: { margin: '0 0 4px', fontSize: 20, fontWeight: 700 } }, '🚫 Batalkan Faktur Pajak'),
     e2('p', { style: { margin: '0 0 20px', color: 'var(--muted)', fontSize: 14 } },
-      'Masukkan nomor FP yang akan dibatalkan. Sistem akan membuka Coretax, klik tombol Batal, lalu tanda tangan dokumen pembatalan.'),
+      'Masukkan nomor invoice dan nomor FP. Sistem akan filter di Coretax, kroscek FP, klik tombol Batal kuning, lalu tanda tangan dokumen pembatalan.'),
 
     e2('div', { style: cardStyle },
-      e2('div', { style: labelStyle }, 'Nomor FP yang akan dibatalkan'),
-      e2('input', { style: inputStyle, type: 'text', placeholder: '04002600501242443', value: fpNo,
+      e2('div', { style: labelStyle }, 'Nomor Invoice (SI)'),
+      e2('input', { style: inputStyle, type: 'text', placeholder: 'SI.2026.12.00567', value: siNo,
+        onChange: function(ev) { setSiNo(ev.target.value); } }),
+      e2('div', { style: { fontSize: 11, color: 'var(--muted)', marginTop: 6 } },
+        'Nomor invoice Accurate yang FP-nya akan dibatalkan'),
+      e2('div', { style: Object.assign({}, labelStyle, { marginTop: 14 }) }, 'Nomor FP (kroscek)'),
+      e2('input', { style: inputStyle, type: 'text', placeholder: '04002600541432171', value: fpNo,
         onChange: function(ev) { setFpNo(ev.target.value); } }),
       e2('div', { style: { fontSize: 11, color: 'var(--muted)', marginTop: 6 } },
-        'Contoh: 04002600501242443 — nomor tanpa titik atau strip')
+        'Nomor FP dari Sheet "Buat FP" kolom E — untuk verifikasi sebelum klik Batal')
     ),
 
     errMsg ? e2('div', { style: { background: 'rgba(239,68,68,.1)', color: '#ef4444', borderRadius: 7, padding: '10px 14px', marginBottom: 16, fontSize: 13, whiteSpace: 'pre-line' } }, errMsg) : null,
@@ -49891,7 +49899,7 @@ function BatalFPPage() {
     isLoading && e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20, borderLeft: '3px solid #f59e0b' }) },
       e2('div', { style: { fontWeight: 600, marginBottom: 8 } }, '⏳ Proses berjalan…'),
       e2('div', { style: { fontSize: 13, color: 'var(--muted)' } },
-        'Coretax sedang dibuka → cari FP → klik Batal → tanda tangan. Update tiap 4 detik.')
+        'Coretax sedang dibuka → filter SI → kroscek FP → klik Batal kuning → tanda tangan. Update tiap 4 detik.')
     ),
 
     (isDone && job && job.result) && e2('div', { style: Object.assign({}, cardStyle, { marginTop: 20, borderLeft: '3px solid #16a34a' }) },
