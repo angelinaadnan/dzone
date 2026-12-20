@@ -50740,7 +50740,7 @@ function RevisiKodePelangganPage() {
         React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 } },
           React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, margin: 0, flex: 1 } }, '🧾 Revisi Sales Invoice'),
           taxData && React.createElement('div', { style: { fontSize: 11, color: 'var(--text3)' } },
-            taxData.cached ? 'cache' : 'fresh',
+            'dicek ' + new Date(taxData.cachedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
             ' · dari ', total.toLocaleString('id-ID'), ' faktur'
           ),
           React.createElement('button', {
@@ -50759,11 +50759,12 @@ function RevisiKodePelangganPage() {
         taxData && !taxLoading && React.createElement('div', { style: { background: 'var(--surface)', borderRadius: 12, border: '1px solid var(--border)', overflow: 'hidden' } },
           React.createElement('div', { style: { padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', gap: 8 } },
             React.createElement('span', { style: { fontSize: 14, fontWeight: 700 } }, '⚠️ Tidak Sesuai Aturan PPN'),
-            React.createElement('span', { style: { fontSize: 12, color: 'var(--text3)' } }, '— 100 faktur terbaru diperiksa'),
-            React.createElement('span', { style: { marginLeft: 'auto', background: flagged.length ? '#dc2626' : '#16a34a', color: '#fff', borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 700 } }, flagged.length)
+            React.createElement('span', { style: { fontSize: 12, color: 'var(--text3)' } }, '— faktur ' + taxData.scanFrom + ' s/d ' + taxData.scanTo),
+            React.createElement('span', { style: { marginLeft: 'auto', background: flagged.length ? '#dc2626' : (total && !taxData.failed) ? '#16a34a' : '#d97706', color: '#fff', borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 700 } }, flagged.length)
           ),
+          taxData.failed > 0 && React.createElement('div', { style: { padding: '10px 16px', color: '#d97706', fontSize: 12 } }, '⚠️ ' + taxData.failed + ' faktur gagal dibaca dari Accurate, klik Refresh'),
           flagged.length === 0
-            ? React.createElement('div', { style: { padding: '20px 16px', color: 'var(--text3)', fontSize: 13 } }, '✅ Semua faktur sesuai aturan PPN')
+            ? React.createElement('div', { style: { padding: '20px 16px', color: 'var(--text3)', fontSize: 13 } }, !total ? 'Belum ada faktur yang diperiksa' : taxData.failed ? 'Belum ada temuan pada faktur yang terbaca' : '✅ Semua faktur sesuai aturan PPN')
             : React.createElement('div', { style: { overflowX: 'auto' } },
                 React.createElement('table', { style: { width: '100%', borderCollapse: 'collapse', fontSize: 12 } },
                   React.createElement('thead', null,
@@ -50909,8 +50910,8 @@ function CekSalesInvoicePage() {
         data && React.createElement('span', { style: { fontSize: 12, color: 'var(--text3)' } },
           '— dari ', total.toLocaleString('id-ID'), ' faktur',
           data.scanFrom ? (' · ' + data.scanFrom + ' s/d ' + data.scanTo) : ' terbaru',
-          data.cached ? ' (cache)' : ''),
-        React.createElement('span', { style: { marginLeft: 'auto', background: flagged.length ? '#dc2626' : '#16a34a', color: '#fff', borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 700 } }, data ? String(flagged.length) : '…'),
+          ' · dicek ' + new Date(data.cachedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })),
+        React.createElement('span', { style: { marginLeft: 'auto', background: flagged.length ? '#dc2626' : (total && !(data && data.failed)) ? '#16a34a' : '#d97706', color: '#fff', borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 700 } }, data ? String(flagged.length) : '…'),
         React.createElement('button', {
           onClick: function() { load(true); }, disabled: loading,
           style: { marginLeft: 8, padding: '4px 10px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 7, fontSize: 12, cursor: 'pointer', color: 'var(--text1)' }
@@ -50924,7 +50925,11 @@ function CekSalesInvoicePage() {
 
       err && React.createElement('div', { style: { padding: 16, color: '#dc2626', background: '#fef2f2', borderRadius: 10, border: '1px solid #fca5a5', margin: 16 } }, '⚠️ ', err),
 
-      data && !loading && flagged.length === 0 && React.createElement('div', { style: { padding: '20px 16px', color: '#16a34a', fontSize: 13, fontWeight: 600 } },
+      data && !loading && data.failed > 0 && React.createElement('div', { style: { padding: '10px 16px', color: '#d97706', fontSize: 12 } }, '⚠️ ' + data.failed + ' faktur gagal dibaca dari Accurate, klik Refresh'),
+
+      data && !loading && flagged.length === 0 && (!total || data.failed > 0) && React.createElement('div', { style: { padding: '20px 16px', color: '#d97706', fontSize: 13 } }, !total ? 'Belum ada faktur yang diperiksa' : 'Belum ada temuan pada faktur yang terbaca'),
+
+      data && !loading && flagged.length === 0 && total > 0 && !data.failed && React.createElement('div', { style: { padding: '20px 16px', color: '#16a34a', fontSize: 13, fontWeight: 600 } },
         '✅ Semua faktur',
         data.scanFrom ? (' ' + data.scanFrom + ' s/d ' + data.scanTo) : '',
         ' sudah sesuai aturan PPN'
