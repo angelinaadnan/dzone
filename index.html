@@ -50290,6 +50290,7 @@ function RevisiKodePelangganPage() {
 
   function loadTaxAudit(ent, force) {
     var e = ent || entity;
+    if (e === 'group') { setTaxLoading(false); setTaxErr(null); setTaxData(null); return; } // Group tidak pakai PPN
     setTaxLoading(true); setTaxErr(null); setTaxData(null);
     var url = RKP_CONNECTOR + '/api/sales-invoices/tax-audit?entity=' + e + (force ? '&refresh=1' : '');
     fetch(url, { headers: { 'X-API-Key': RKP_API_KEY } })
@@ -50739,6 +50740,7 @@ function RevisiKodePelangganPage() {
     // SECTION 3 — Revisi Sales Invoice (PPN Compliance)
     // ══════════════════════════════════════════════════════════════════
     (function() {
+      if (entity === 'group') return null;
       var flagged = taxData ? (taxData.flagged || []) : [];
       var total   = taxData ? (taxData.total || 0) : 0;
       return React.createElement('div', { style: { marginTop: 32 } },
