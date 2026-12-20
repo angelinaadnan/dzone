@@ -3,25 +3,28 @@
 // Format: 'Nama akun dz-one': { OPS: [cabang...], AUDIT: [cabang...], lihat: true }
 //   OPS   = opname rutin admin cabang  → hasil ke Sheet "Opname SN – MG · TC · POINS"
 //   AUDIT = opname auditor              → hasil ke Sheet "MASTER Audit Opname SN"
-//   '*'   = semua cabang (MG, TC, POINS)
+//   '*'   = semua gudang (lihat CABANG)
 //   lihat = hanya boleh melihat (tidak bisa scan / mulai / tutup)
 // Nama harus sama persis dengan USER_ACCOUNTS di index.html.
+// 'MG' = sesi gabungan lama (sebelum dipecah per gudang): masih bisa dibuka/ditutup, tidak bisa dimulai lagi.
+const MANGGA_DUA = ['M2 ADL', 'M2 DZ', 'MG'];
+
 export const OPNAME_ACCESS = {
   'Angel': { OPS: ['*'], AUDIT: ['*'] },
   'Santo': { OPS: ['*'], AUDIT: ['*'] },
   'Liana': { OPS: ['*'], AUDIT: ['*'], lihat: true },
   // TC & POINS sementara opname manual di laptop (Sheet). Kalau mau pakai web scan, aktifkan lagi:
-  // 'TC LUVI': { OPS: ['TC'] }, 'TC RIZAL': { OPS: ['TC'] }, 'PS DARTIK': { OPS: ['POINS'] }, 'PS TITI': { OPS: ['POINS'] },
-  'Admin Ratih': { OPS: ['MG'] },
-  'Ops': { OPS: ['MG'] },
-  'Admin OL Dinda': { OPS: ['MG'] },
-  'Aldi': { OPS: ['MG'] },
-  'Deden': { OPS: ['MG'] },
+  // 'TC LUVI': { OPS: ['TC DZ', 'TC HOI', 'TC NMC'] }, 'TC RIZAL': { OPS: ['TC DZ', 'TC HOI', 'TC NMC'] }, 'PS DARTIK': { OPS: ['POINS'] }, 'PS TITI': { OPS: ['POINS'] },
+  'Admin Ratih': { OPS: MANGGA_DUA },
+  'Ops': { OPS: MANGGA_DUA },
+  'Admin OL Dinda': { OPS: MANGGA_DUA },
+  'Aldi': { OPS: MANGGA_DUA },
+  'Deden': { OPS: MANGGA_DUA },
   // Auditor (hasil ke Sheet MASTER Audit Opname SN)
   'GITA': { AUDIT: ['*'] },
 };
 
-export const CABANG = ['MG', 'TC', 'POINS'];
+export const CABANG = ['M2 ADL', 'M2 DZ', 'TC DZ', 'TC HOI', 'TC NMC', 'POINS'];
 
 export function boleh(access, mode, cabang) {
   const list = access && access[mode];
