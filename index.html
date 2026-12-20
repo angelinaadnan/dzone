@@ -50767,6 +50767,7 @@ function RevisiKodePelangganPage() {
             React.createElement('span', { style: { fontSize: 12, color: 'var(--text3)' } }, '— faktur ' + taxData.scanFrom + ' s/d ' + taxData.scanTo),
             React.createElement('span', { style: { marginLeft: 'auto', background: flagged.length ? '#dc2626' : (total && !taxData.failed) ? '#16a34a' : '#d97706', color: '#fff', borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 700 } }, flagged.length)
           ),
+          taxData.waitingFp > 0 && React.createElement('div', { style: { padding: '10px 16px', color: 'var(--text3)', fontSize: 12 } }, '⏳ ' + taxData.waitingFp + ' faktur belum ada No. FP karena menunggu jadwal tarik FP (Senin & Kamis 23.00), tidak dihitung salah'),
           taxData.failed > 0 && React.createElement('div', { style: { padding: '10px 16px', color: '#d97706', fontSize: 12 } }, '⚠️ ' + taxData.failed + ' faktur gagal dibaca dari Accurate, klik Refresh'),
           flagged.length === 0
             ? React.createElement('div', { style: { padding: '20px 16px', color: 'var(--text3)', fontSize: 13 } }, !total ? 'Belum ada faktur yang diperiksa' : taxData.failed ? 'Belum ada temuan pada faktur yang terbaca' : '✅ Semua faktur sesuai aturan PPN')
@@ -50796,7 +50797,7 @@ function RevisiKodePelangganPage() {
                         React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', fontSize: 11 } }, row.taxType || '—'),
                         React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', fontFamily: 'monospace', fontSize: 11 } }, row.transactionDetail || '—'),
                         React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', fontSize: 11, maxWidth: 150 } }, row.documentTransaction || '—'),
-                        React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', fontFamily: 'monospace', fontSize: 11, color: row.taxInvoiceNo ? 'inherit' : '#dc2626' } }, row.taxInvoiceNo || '(kosong)'),
+                        React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', fontFamily: 'monospace', fontSize: 11, color: row.taxInvoiceNo ? 'inherit' : row.fpWaiting ? 'var(--text3)' : '#dc2626' } }, row.taxInvoiceNo || (row.fpWaiting ? '(menunggu jadwal)' : '(kosong)')),
                         chkCell(row.dpp1112),
                         chkCell(tarifOk),
                         chkCell(vatOk),
@@ -50930,6 +50931,8 @@ function CekSalesInvoicePage() {
 
       err && React.createElement('div', { style: { padding: 16, color: '#dc2626', background: '#fef2f2', borderRadius: 10, border: '1px solid #fca5a5', margin: 16 } }, '⚠️ ', err),
 
+      data && !loading && data.waitingFp > 0 && React.createElement('div', { style: { padding: '10px 16px', color: 'var(--text3)', fontSize: 12 } }, '⏳ ' + data.waitingFp + ' faktur belum ada No. FP karena menunggu jadwal tarik FP (Senin & Kamis 23.00), tidak dihitung salah'),
+
       data && !loading && data.failed > 0 && React.createElement('div', { style: { padding: '10px 16px', color: '#d97706', fontSize: 12 } }, '⚠️ ' + data.failed + ' faktur gagal dibaca dari Accurate, klik Refresh'),
 
       data && !loading && flagged.length === 0 && (!total || data.failed > 0) && React.createElement('div', { style: { padding: '20px 16px', color: '#d97706', fontSize: 13 } }, !total ? 'Belum ada faktur yang diperiksa' : 'Belum ada temuan pada faktur yang terbaca'),
@@ -50961,7 +50964,7 @@ function CekSalesInvoicePage() {
                 React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', fontSize: 11 } }, row.taxType || '—'),
                 React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', fontFamily: 'monospace', fontSize: 11 } }, row.transactionDetail || '—'),
                 React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', fontSize: 11, maxWidth: 150 } }, row.documentTransaction || '—'),
-                React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', fontFamily: 'monospace', fontSize: 11, color: row.taxInvoiceNo ? 'inherit' : '#dc2626' } }, row.taxInvoiceNo || '(kosong)'),
+                React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap', fontFamily: 'monospace', fontSize: 11, color: row.taxInvoiceNo ? 'inherit' : row.fpWaiting ? 'var(--text3)' : '#dc2626' } }, row.taxInvoiceNo || (row.fpWaiting ? '(menunggu jadwal)' : '(kosong)')),
                 chkCell(row.dpp1112),
                 chkCell(tarifOk),
                 chkCell(vatOk),
