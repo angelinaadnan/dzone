@@ -49406,6 +49406,7 @@ function BuatFPPage() {
         if (!data.jobId) throw new Error(data.error || 'Server tidak kirim jobId');
         var queued = data.status === 'queued';
         setJob({ jobId: data.jobId, total: invoices.length, done: 0, current: null, results: [], successCount: 0, queued: queued, position: data.position || 0 });
+        if (data.rejected && data.rejected.length) setErrMsg(data.rejected.map(function(x) { return x.message; }).join('\n'));
         startPolling(data.jobId, invoices.length);
       })
       .catch(function(err) { setErrMsg(err.message || 'Koneksi gagal'); setStatus('error'); });
@@ -49423,7 +49424,7 @@ function BuatFPPage() {
   return e2('div', { style: { maxWidth: 700, margin: '0 auto', padding: '24px 16px' } },
     e2('h2', { style: { margin: '0 0 4px', fontSize: 20, fontWeight: 700 } }, '🧾 Buat Faktur Pajak'),
     e2('p', { style: { margin: '0 0 20px', color: 'var(--muted)', fontSize: 14 } },
-      'Masukkan no invoice (SI.YYYY.MM.XXXXX). Sistem mengecek 4 langkah per invoice — Coretax (FP terbit), PDF di Drive, no FP di Accurate, Sheet (no FP + link) — lalu hanya mengerjakan yang belum. Invoice yang FP-nya sudah ada tidak ditolak.'),
+      'Masukkan no invoice (SI.YYYY.MM.XXXXX). Sistem mengecek 4 langkah per invoice — Coretax (FP terbit), PDF di Drive, no FP di Accurate, Sheet (no FP + link) — lalu hanya mengerjakan yang belum. Invoice yang FP-nya sudah ada tidak ditolak. Invoice belum ber-FP yang sudah ada retur atau digunggung ditolak.'),
 
     e2('div', { style: cardStyle },
       e2('div', { style: { fontWeight: 600, marginBottom: 12 } }, 'Daftar Invoice'),
@@ -49521,6 +49522,10 @@ function BuatFPPage() {
         results.map(function(r, i) {
           var v = evals[i];
           var full = v.okCount === 4;
+          if (r.actionTaken === 'ditolak') {
+            return e2('div', { key: i, style: { borderTop: i > 0 ? '1px solid var(--border)' : 'none', paddingTop: i > 0 ? 12 : 0, marginTop: i > 0 ? 12 : 0, fontSize: 13, color: '#ef4444' } },
+              '❌ ' + r.error);
+          }
           var badgeBg = full ? 'rgba(22,163,74,.12)' : r.actionTaken === 'skip_npwp_kosong' ? 'rgba(239,68,68,.12)' : 'rgba(245,158,11,.12)';
           var badgeFg = full ? '#16a34a' : r.actionTaken === 'skip_npwp_kosong' ? '#ef4444' : '#f59e0b';
           return e2('div', { key: i, style: { borderTop: i > 0 ? '1px solid var(--border)' : 'none', paddingTop: i > 0 ? 12 : 0, marginTop: i > 0 ? 12 : 0 } },
