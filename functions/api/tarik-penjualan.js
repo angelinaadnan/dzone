@@ -19,7 +19,8 @@ export async function onRequestPost(context) {
   const resp = await fetch(`${connUrl}/api/tarik-penjualan`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-API-Key': connKey },
-    body: JSON.stringify({ secret: 'dzone-internal-webhook-2026', action: 'tarikPenjualanKemarin' }),
+    // Rahasia webhook TIDAK dikirim dari sini: connector memakai rahasianya sendiri dari .env dan mengabaikan body ini.
+    body: JSON.stringify({ action: 'tarikPenjualanKemarin' }),
     signal: AbortSignal.timeout(180000),
   }).catch(e => null);
 

@@ -48,6 +48,7 @@ export async function onRequest(context) {
     headers.set(k, v);
   }
   headers.set('X-API-Key', key);
+  headers.set('X-Dz-Caller', 'cf-proxy'); // penanda untuk log pemakaian kunci di connector
 
   const init = { method: request.method, headers, redirect: 'manual' };
   if (request.method !== 'GET' && request.method !== 'HEAD') {
