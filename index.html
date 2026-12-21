@@ -51324,6 +51324,10 @@ function DocArchivePage(props) {
   var _j1 = React.useState(null); var jwt = _j1[0]; var setJwt = _j1[1];
   var _j2 = React.useState(false); var authLoading = _j2[0]; var setAuthLoading = _j2[1];
   var _j3 = React.useState(null); var authErr = _j3[0]; var setAuthErr = _j3[1];
+  // Naik tiap token dibuang supaya login arsip diulang (tanpa ini halaman macet di "Menginisialisasi").
+  var _j4 = React.useState(0); var authTick = _j4[0]; var setAuthTick = _j4[1];
+  var reauthAt = React.useRef(0);
+  var rejectedJwt = React.useRef(null);
   // View state
   var _v1 = React.useState('list'); var view = _v1[0]; var setView = _v1[1]; // 'list'|'detail'|'pi-search'|'submit'
   var _st2 = React.useState('PI'); var submitType = _st2[0]; var setSubmitType = _st2[1]; // 'PI'|'OP'
@@ -51406,11 +51410,26 @@ function DocArchivePage(props) {
       })
       .catch(function(e) { setAuthErr(e.message); })
       .finally(function() { setAuthLoading(false); });
-  }, [userName]);
+  }, [userName, authTick]);
 
   function clearToken() {
     try { sessionStorage.removeItem('doc_archive_jwt'); } catch(_) {}
     setJwt(null); setTxList([]); setListErr(null); setAuthErr(null);
+    setAuthTick(function(n) { return n + 1; });
+  }
+
+  // Token ditolak (habis 8 jam): login ulang otomatis sekali; kalau langsung ditolak lagi, tampilkan error.
+  function sessionRejected(usedJwt, msg) {
+    // Beberapa permintaan bisa ditolak bersamaan; cukup ditangani sekali per token.
+    if (rejectedJwt.current === usedJwt) return;
+    rejectedJwt.current = usedJwt;
+    if (Date.now() - reauthAt.current < 60000) {
+      try { sessionStorage.removeItem('doc_archive_jwt'); } catch(_) {}
+      setJwt(null); setAuthErr(msg || 'Sesi arsip ditolak.');
+      return;
+    }
+    reauthAt.current = Date.now();
+    clearToken();
   }
 
   function apiCall(path, opts) {
@@ -51424,7 +51443,7 @@ function DocArchivePage(props) {
     return fetch('/api/doc-archive' + path, options)
       .then(function(r) {
         if (r.status === 401 || r.status === 403) {
-          if (r.status === 401) clearToken();
+          if (r.status === 401) return r.json().then(function(d){ sessionRejected(jwt, d.error); throw new Error(d.error || 'HTTP 401'); });
           return r.json().then(function(d){ throw new Error(d.error || 'HTTP '+r.status); });
         }
         return r.json().then(function(d) {
