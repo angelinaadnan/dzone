@@ -771,6 +771,7 @@ var ORDER_SOURCE_COLOR = {
 var STOCK_CALC_USERS = ['Liana', 'Angel', 'Santo', 'Jenny', 'Lukas'];
 var STOCK_AGING_USERS = ['Liana', 'Angel', 'Santo', 'Jenny', 'Lukas'];
 var PROFIT_DASHBOARD_USERS = ['Liana', 'Angel', 'Santo'];
+var WA_MONITOR_USERS = ['Liana', 'Angel', 'Santo'];
 // Scan Opname SN (/opname) — samakan dengan functions/_lib/opname-access.js
 var OPNAME_USERS = ['Angel', 'Santo', 'Liana', 'Admin Ratih', 'Ops', 'Admin OL Dinda', 'Aldi', 'Deden', 'GITA'];
 var CEK_INVOICE_USERS = ['Liana', 'Angel', 'GITA', 'Eliwaty'];
@@ -4986,6 +4987,8 @@ function App() {
     .concat(_hasAbsensi ? [_absensiItem] : [])
     // 7b. Scan Opname SN (buka halaman /opname di tab baru)
     .concat(OPNAME_USERS.includes(userName) ? [{ id: 'scan_opname', icon: '🔍', label: 'Scan Opname SN', _href: '/opname?u=' + encodeURIComponent(userName) }] : [])
+    // 7c. WA Monitor (server & login terpisah, buka di tab baru)
+    .concat(WA_MONITOR_USERS.includes(userName) ? [{ id: 'wa_monitor', icon: '💬', label: 'WA Monitor', _href: 'https://wa.dzoutlet.co.id/' }] : [])
     // 8. Paling bawah: Arsip Dokumen
     .concat((function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return (canDocArchive(u) || role === 'admin') ? [{ id: 'doc_archive', icon: '📁', label: 'Arsip Dokumen' }] : []; })());
   return /*#__PURE__*/React.createElement("div", {
