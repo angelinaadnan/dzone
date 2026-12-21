@@ -40031,7 +40031,7 @@ function TarikPenjualanPage() {
     setStatus('loading'); setResult(null); setErrMsg(null);
     fetch('/api/tarik-penjualan', {
       method: 'POST',
-      body: JSON.stringify({ secret: 'dzone-internal-webhook-2026', action: 'tarikPenjualanKemarin' }),
+      body: JSON.stringify({ secret: '', action: 'tarikPenjualanKemarin' }),
       signal: AbortSignal.timeout(180000),
     })
       .then(function(r) { return r.json(); })
@@ -49041,8 +49041,8 @@ function TarikPricelistPage() {
   var _lc = React.useState(false); var loadingCek = _lc[0]; var setLoadingCek = _lc[1];
   var _ss = React.useState(null); var statusSN = _ss[0]; var setStatusSN = _ss[1];
   var _ls = React.useState(false); var loadingSN = _ls[0]; var setLoadingSN = _ls[1];
-  var CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
-  var API_KEY = 'dzone-connector-secret-2026';
+  var CONNECTOR = '/api/c';
+  var API_KEY = '';
   var JADWAL = 'Otomatis 6x sehari: 09:40, 12:00, 15:00, 17:00, 19:00, 21:00 WIB';
 
   function trigger() {
@@ -49136,8 +49136,8 @@ var KAT_LABELS = [
   ['MT','Monitor'],['PJ','Projector'],['PJX','Acc. Projector'],['PR','Printer'],
 ];
 
-var SKU_CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
-var SKU_API_KEY   = 'dzone-connector-secret-2026';
+var SKU_CONNECTOR = '/api/c';
+var SKU_API_KEY   = '';
 
 // ─── SopPage ─────────────────────────────────────────────────────────────────
 function SopPage() {
@@ -50237,8 +50237,8 @@ function TanyaKodeSKUPage() {
 }
 
 // ─── REVISI KODE PELANGGAN PAGE ────────────────────────────────────
-var RKP_CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
-var RKP_API_KEY   = 'dzone-connector-secret-2026';
+var RKP_CONNECTOR = '/api/c';
+var RKP_API_KEY   = '';
 
 function RevisiKodePelangganPage() {
   var _e = React.useState('adl'); var entity = _e[0]; var setEntity = _e[1];
@@ -50877,8 +50877,8 @@ function RevisiKodePelangganPage() {
 
 // ─── CEK SALES INVOICE PAGE ──────────────────────────────────────
 // Khusus PT ADL saja — tidak ada tab GROUP
-var CSI_CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
-var CSI_API_KEY   = 'dzone-connector-secret-2026';
+var CSI_CONNECTOR = '/api/c';
+var CSI_API_KEY   = '';
 
 function CekSalesInvoicePage() {
   var _d = React.useState(null); var data = _d[0]; var setData = _d[1];
@@ -51075,7 +51075,7 @@ function CekItemTransferPage() {
 }
 
 // ─── BUSINESS ANALYST PAGE ────────────────────────────────────────
-var BA_API = 'https://connectoracc.dzoutlet.co.id/api/analytics/business-analyst';
+var BA_API = '/api/c/api/analytics/business-analyst';
 var BA_SANTO_WHITELIST = ['APRIL','ULIN','RIA','FAJAR','ARYA','MONA','GUSTI','RIZAL','DEFA','SANDI','ADE','LILI','DARTIK','TITI'];
 var BA_CATEGORIES = ['Notebook','PC/AIO','Monitor','Printer','Projector'];
 
@@ -53660,7 +53660,7 @@ function StockAgingPage() {
 
   function fetchData() {
     setLoading(true); setErr(null);
-    fetch('https://connectoracc.dzoutlet.co.id/api/stock/aging?db=' + dbId, { headers: { 'X-API-Key': 'dzone-connector-secret-2026' } })
+    fetch('/api/c/api/stock/aging?db=' + dbId, { headers: { 'X-API-Key': '' } })
       .then(function(r) { return r.json(); })
       .then(function(d) {
         if (d.error) throw new Error(d.error);
@@ -54159,8 +54159,8 @@ function MarkupListPage(props) {
 }
 
 // ─── CekNoInvoicePage ─────────────────────────────────────────────────────────
-var CNI_CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
-var CNI_API_KEY   = 'dzone-connector-secret-2026';
+var CNI_CONNECTOR = '/api/c';
+var CNI_API_KEY   = '';
 function CekNoInvoicePage() {
   var now = new Date();
   var _cni = React.useState(now.getFullYear()); var cniYear = _cni[0]; var setCniYear = _cni[1];
@@ -54243,8 +54243,8 @@ function CekNoInvoicePage() {
 }
 
 // ─── RevisiInvoicePage ───────────────────────────────────────────────────────
-var RI_CONNECTOR = 'https://connectoracc.dzoutlet.co.id';
-var RI_API_KEY   = 'dzone-connector-secret-2026';
+var RI_CONNECTOR = '/api/c';
+var RI_API_KEY   = '';
 var RI_SHEET_LINK = 'https://docs.google.com/spreadsheets/d/1pKzBFxVhxCHjIoZTz1OCBGnFQWtwk0crKIZVCMDaLYs/edit#gid=628570411';
 
 function RevisiInvoicePage(props) {
