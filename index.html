@@ -4980,6 +4980,8 @@ function App() {
     .concat(ISI_CAIR_USERS.includes(userName) ? [{ id: 'isi_cair', icon: '💰', label: 'ISI Cair & Lunas' }] : [])
     // 5b. MARK UP LIST (per sales, lihat markupSalesBoleh)
     .concat(markupPunyaMenu(userName) ? [{ id: 'markup_list', icon: '🏷', label: 'MARK UP LIST' }] : [])
+    // 5c. UPLOAD PPH23 (akses: PPH23_USERS)
+    .concat(PPH23_USERS.includes(userName) ? [{ id: 'upload_pph23', icon: '🧾', label: 'UPLOAD PPH23' }] : [])
     // 6. Sisa item non-KPI (kecuali Absensi — dipindah ke bawah)
     .concat(_baseNav.slice(_kpiEnd).filter(function(n) { return n.id !== 'absensi'; }))
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
@@ -5465,7 +5467,7 @@ function App() {
     onUpdate: updateCourierTask,
     createdBy: userName,
     createdByRole: "admin_online"
-  }), STOCK_CALC_USERS.includes(userName) && page === 'stock_calculator' && /*#__PURE__*/React.createElement(StockCalculatorPage, null), STOCK_AGING_USERS.includes(userName) && page === 'stock_aging' && /*#__PURE__*/React.createElement(StockAgingPage, null), PROFIT_DASHBOARD_USERS.includes(userName) && page === 'profit_dashboard' && /*#__PURE__*/React.createElement(ProfitDashboardPage, null), ISI_CAIR_USERS.includes(userName) && page === 'isi_cair' && /*#__PURE__*/React.createElement(PutriToolsPage, null), markupPunyaMenu(userName) && page === 'markup_list' && /*#__PURE__*/React.createElement(MarkupListPage, { userName: userName }), (function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) && page === 'doc_archive' && /*#__PURE__*/React.createElement(DocArchivePage, { userName: userName, userAccount: u }); })(), canAccessPesanBarang && page === 'pesan_barang' && /*#__PURE__*/React.createElement(PesanBarangPage, {
+  }), STOCK_CALC_USERS.includes(userName) && page === 'stock_calculator' && /*#__PURE__*/React.createElement(StockCalculatorPage, null), STOCK_AGING_USERS.includes(userName) && page === 'stock_aging' && /*#__PURE__*/React.createElement(StockAgingPage, null), PROFIT_DASHBOARD_USERS.includes(userName) && page === 'profit_dashboard' && /*#__PURE__*/React.createElement(ProfitDashboardPage, null), ISI_CAIR_USERS.includes(userName) && page === 'isi_cair' && /*#__PURE__*/React.createElement(PutriToolsPage, null), PPH23_USERS.includes(userName) && page === 'upload_pph23' && /*#__PURE__*/React.createElement(UploadPph23Page, { userName: userName }), markupPunyaMenu(userName) && page === 'markup_list' && /*#__PURE__*/React.createElement(MarkupListPage, { userName: userName }), (function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) && page === 'doc_archive' && /*#__PURE__*/React.createElement(DocArchivePage, { userName: userName, userAccount: u }); })(), canAccessPesanBarang && page === 'pesan_barang' && /*#__PURE__*/React.createElement(PesanBarangPage, {
     orders: purchaseOrders,
     onSave: savePurchaseOrder,
     onUpdate: updatePurchaseOrder,
@@ -54067,6 +54069,158 @@ function markupParseTgl(t) {
   if (!m) return null;
   return new Date(+m[3], +m[1] - 1, +m[2], +(m[4] || 0), +(m[5] || 0));
 }
+// ─── UPLOAD PPH23 — sales kirim invoice/faktur pajak pemasok → Drive + tab PPH23 ───
+// Akses dari user 24/12/2026 — samakan dengan USERS di connector api/pph23.js
+var PPH23_USERS = ['Ade', 'Lili', 'PS DARTIK', 'PS TITI', 'TC SANDI', 'Eliwaty', 'Liana'];
+var PPH23_PEMASOK = ['BLIBLI', 'ESTATE', 'INDODANA', 'INTERTRADE', 'SEMANGAT', 'SHOPEE', 'TILYAN', 'TOKOPEDIA', 'LAINNYA'];
+var PPH23_MERCHANT = {
+  SHOPEE: ['ADL', 'ANDILES', 'DZ', 'NAGAMAS', 'UCTECH', 'HOI', 'AXIOO TANGCITY', 'DZTC', 'DZPS', 'ZYREX TANGCITY', 'LAINNYA'],
+  TOKOPEDIA: ['ADL', 'ANDILES', 'DZ', 'NAGAMAS', 'UCTECH', 'HOI', 'DZPS', 'DZTC', 'LAINNYA']
+};
+var PPH23_FIELD = [
+  ['tanggal', 'Tanggal', true], ['noInvoice', 'No Invoice', true], ['nama', 'Nama Lawan Transaksi (PT)', true], ['npwp', 'NPWP', false],
+  ['noFaktur', 'No Faktur Pajak', false], ['keterangan', 'Keterangan', false], ['dpp', 'DPP (nilai jasa sebelum PPN)', true],
+  ['dppNilaiLain', 'DPP Nilai Lain', false], ['ppn', 'PPN', false], ['total', 'Total', true]
+];
+var PPH23_ANGKA = ['dpp', 'dppNilaiLain', 'ppn', 'total'];
+
+function UploadPph23Page(props) {
+  var h = React.createElement;
+  var _p = React.useState(''); var pemasok = _p[0]; var setPemasok = _p[1];
+  var _pl = React.useState(''); var pemasokLain = _pl[0]; var setPemasokLain = _pl[1];
+  var _m = React.useState(''); var merchant = _m[0]; var setMerchant = _m[1];
+  var _ml = React.useState(''); var merchantLain = _ml[0]; var setMerchantLain = _ml[1];
+  var _f = React.useState([]); var files = _f[0]; var setFiles = _f[1];
+  var _d = React.useState(null); var data = _d[0]; var setData = _d[1];
+  var _w = React.useState([]); var peringatan = _w[0]; var setPeringatan = _w[1];
+  var _b = React.useState(''); var sibuk = _b[0]; var setSibuk = _b[1]; // '' | 'baca' | 'kirim'
+  var _e = React.useState(''); var err = _e[0]; var setErr = _e[1];
+  var _h = React.useState(null); var hasil = _h[0]; var setHasil = _h[1];
+  var bacaKe = React.useRef(0);
+
+  var pilihanMerchant = PPH23_MERCHANT[pemasok] || null;
+  var pemasokFinal = (pemasok === 'LAINNYA' ? pemasokLain : pemasok).trim().toUpperCase();
+  var merchantFinal = (pilihanMerchant ? (merchant === 'LAINNYA' ? merchantLain : merchant) : (pemasok === 'LAINNYA' ? merchantLain : '')).trim().toUpperCase();
+  var folder = pemasokFinal ? pemasokFinal + (merchantFinal ? ' - ' + merchantFinal : '') : '';
+
+  function api(path, body) {
+    return fetch('/api/c/api/pph23/' + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ user: props.userName }, body))
+    }).then(function(r) {
+      return r.text().then(function(t) {
+        var j; try { j = JSON.parse(t); } catch (_) { throw new Error('Server tidak menjawab dengan benar. Coba lagi.'); }
+        if (!r.ok || j.error) throw new Error(j.error || 'Gagal (' + r.status + ')');
+        return j;
+      });
+    });
+  }
+  function keBase64(file) {
+    return new Promise(function(ok, gagal) {
+      var r = new FileReader();
+      r.onload = function() { ok({ name: file.name, base64: String(r.result).split(',')[1] || '' }); };
+      r.onerror = function() { gagal(new Error('File tidak bisa dibaca: ' + file.name)); };
+      r.readAsDataURL(file);
+    });
+  }
+  function baca(list) {
+    var ke = ++bacaKe.current;
+    setFiles(list); setData(null); setPeringatan([]); setErr(''); setHasil(null);
+    if (!list.length) { setSibuk(''); return; }
+    setSibuk('baca');
+    api('baca', { files: list }).then(function(r) {
+      if (ke !== bacaKe.current) return;
+      setData(r.data); setPeringatan(r.peringatan || []);
+    }).catch(function(e) { if (ke === bacaKe.current) setErr(e.message); })
+      .finally(function() { if (ke === bacaKe.current) setSibuk(''); });
+  }
+  function tambahFile(ev) {
+    var baru = Array.prototype.slice.call(ev.target.files || []);
+    ev.target.value = '';
+    if (!baru.length) return;
+    if (files.length + baru.length > 4) { setErr('Maksimal 4 file sekali kirim.'); return; }
+    var total = baru.reduce(function(n, f) { return n + f.size; }, 0) + files.reduce(function(n, f) { return n + f.base64.length * 0.75; }, 0);
+    if (total > 10 * 1024 * 1024) { setErr('Ukuran semua file maksimal 10 MB.'); return; }
+    Promise.all(baru.map(keBase64)).then(function(l) { baca(files.concat(l)); }).catch(function(e) { setErr(e.message); });
+  }
+  function kosongkan() {
+    bacaKe.current++;
+    setPemasok(''); setPemasokLain(''); setMerchant(''); setMerchantLain(''); setFiles([]); setData(null); setPeringatan([]); setErr(''); setSibuk('');
+  }
+  function kirim() {
+    setErr('');
+    if (!pemasokFinal) { setErr('Nama pemasok belum diisi.'); return; }
+    if (pilihanMerchant && !merchantFinal) { setErr('Nama merchant belum diisi.'); return; }
+    var kurang = PPH23_FIELD.filter(function(f) { return f[2] && (data[f[0]] === '' || data[f[0]] == null); }).map(function(f) { return f[1]; });
+    if (kurang.length) { setErr('Belum diisi: ' + kurang.join(', ')); return; }
+    setSibuk('kirim');
+    api('kirim', { pemasok: pemasokFinal, merchant: merchantFinal, files: files, data: data })
+      .then(function(r) { kosongkan(); setHasil(r); })
+      .catch(function(e) { setErr(e.message); })
+      .finally(function() { setSibuk(''); });
+  }
+
+  var sLabel = { display: 'block', fontSize: 12, color: 'var(--text2)', marginBottom: 5 };
+  var sInput = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', background: 'var(--bg3)', color: 'var(--text)', border: '1px solid var(--border2)', borderRadius: 8, fontSize: 14 };
+  function kotak(id, label, isi) { return h('div', { key: id, style: { marginBottom: 14 } }, h('label', { htmlFor: 'pph23-' + id, style: sLabel }, label), isi); }
+  function pilih(id, val, set, opsi) {
+    return h('select', { id: 'pph23-' + id, value: val, disabled: sibuk === 'kirim', onChange: function(e) { set(e.target.value); }, style: sInput },
+      h('option', { value: '' }, '— pilih —'), opsi.map(function(o) { return h('option', { key: o, value: o }, o); }));
+  }
+  function ketik(id, val, set, ph) {
+    return h('input', { id: 'pph23-' + id, type: 'text', value: val, maxLength: 28, placeholder: ph, disabled: sibuk === 'kirim', onChange: function(e) { set(e.target.value.toUpperCase()); }, style: sInput });
+  }
+  function kotakPesan(warna, isi) {
+    return h('div', { role: 'status', style: { border: '1px solid ' + warna, borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 13, lineHeight: 1.6 } }, isi);
+  }
+
+  return h('div', { style: { padding: '28px 24px', maxWidth: 760 } },
+    h('h2', { style: { fontSize: 20, marginBottom: 4 } }, 'UPLOAD PPH23'),
+    h('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 18 } }, 'Satu kali kirim untuk satu transaksi: invoice saja, atau invoice dan faktur pajaknya.'),
+    hasil && kotakPesan('var(--green)', [
+      h('div', { key: 1, style: { fontWeight: 600 } }, hasil.sudahAda
+        ? 'Invoice ini sudah ada di baris ' + hasil.baris + '. File ditambahkan dan kolom yang kosong dilengkapi.'
+        : 'Terkirim. Data masuk ke tab PPH23 baris ' + hasil.baris + '.'),
+      h('div', { key: 2 }, 'Folder: ', h('a', { href: hasil.folderLink, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--accent2)' } }, hasil.folder)),
+      hasil.catatan ? h('div', { key: 3, style: { color: 'var(--amber)' } }, hasil.catatan) : null
+    ]),
+    h('div', { className: 'card' },
+      kotak('pemasok', 'Nama pemasok', pilih('pemasok', pemasok, function(v) { setPemasok(v); setMerchant(''); setMerchantLain(''); setPemasokLain(''); setHasil(null); }, PPH23_PEMASOK)),
+      pemasok === 'LAINNYA' && kotak('pemasok-lain', 'Tulis nama pemasok', ketik('pemasok-lain', pemasokLain, setPemasokLain, 'Nama pemasok')),
+      pemasok === 'LAINNYA' && kotak('merchant-lain', 'Nama merchant di marketplace (kalau ada)', ketik('merchant-lain', merchantLain, setMerchantLain, 'Boleh dikosongkan')),
+      pilihanMerchant && kotak('merchant', 'Nama merchant di ' + pemasok, pilih('merchant', merchant, function(v) { setMerchant(v); setMerchantLain(''); }, pilihanMerchant)),
+      pilihanMerchant && merchant === 'LAINNYA' && kotak('merchant-lain', 'Tulis nama merchant', ketik('merchant-lain', merchantLain, setMerchantLain, 'Nama merchant')),
+      folder && h('p', { style: { fontSize: 12, color: 'var(--text2)', margin: '0 0 14px' } }, 'Disimpan di folder: ', h('b', { style: { color: 'var(--text)' } }, folder)),
+      kotak('file', 'File (PDF, JPG, atau PNG, maksimal 4 file)', h('input', { id: 'pph23-file', type: 'file', multiple: true, accept: 'application/pdf,image/jpeg,image/png', disabled: !!sibuk, onChange: tambahFile, style: sInput })),
+      files.map(function(f, i) {
+        return h('div', { key: i, style: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, marginBottom: 6 } },
+          h('span', { style: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' } }, f.name),
+          h('button', { type: 'button', className: 'btn btn-secondary', disabled: !!sibuk, 'aria-label': 'Hapus ' + f.name, onClick: function() { baca(files.filter(function(_, n) { return n !== i; })); }, style: { padding: '4px 10px', fontSize: 12 } }, 'Hapus'));
+      }),
+      sibuk === 'baca' && h('p', { role: 'status', style: { fontSize: 13, color: 'var(--text2)' } }, 'Membaca file...'),
+      peringatan.length > 0 && h('div', { style: { marginTop: 12 } }, kotakPesan('var(--amber)', peringatan.map(function(p, i) { return h('div', { key: i }, p); }))),
+      data && h('div', { style: { marginTop: 14, paddingTop: 16, borderTop: '1px solid var(--border)' } },
+        h('p', { style: { fontSize: 13, color: 'var(--text2)', marginBottom: 12 } }, 'Cek hasil bacaan, betulkan kalau ada yang salah. Tanda * wajib diisi.'),
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', columnGap: 14 } },
+          PPH23_FIELD.map(function(f) {
+            var k = f[0], uang = PPH23_ANGKA.indexOf(k) !== -1, v = data[k] == null ? '' : data[k];
+            return kotak(k, f[1] + (f[2] ? ' *' : ''), h('input', {
+              id: 'pph23-' + k, type: k === 'tanggal' ? 'date' : 'text', inputMode: uang || k === 'npwp' ? 'numeric' : undefined, disabled: sibuk === 'kirim',
+              value: uang && v !== '' ? Number(v).toLocaleString('id-ID') : v,
+              onChange: function(e) {
+                var t = e.target.value;
+                if (uang) { t = t.replace(/\D/g, ''); t = t === '' ? '' : Number(t); }
+                setData(function(o) { var n = Object.assign({}, o); n[k] = t; return n; });
+              },
+              style: Object.assign({}, sInput, f[2] && v === '' ? { borderColor: 'var(--amber)' } : {})
+            }));
+          }))),
+      err && h('div', { style: { marginTop: 12 } }, kotakPesan('var(--red)', err)),
+      h('button', { type: 'button', className: 'btn btn-primary', disabled: !data || !!sibuk, onClick: kirim, style: { marginTop: 8, opacity: !data || sibuk ? 0.5 : 1 } }, sibuk === 'kirim' ? 'Mengirim...' : 'Kirim')
+    )
+  );
+}
+
 function MarkupListPage(props) {
   var userName = props.userName;
   var boleh = markupSalesBoleh(userName);
