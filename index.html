@@ -54091,7 +54091,7 @@ function UploadPph23Page(props) {
   var _m = React.useState(''); var merchant = _m[0]; var setMerchant = _m[1];
   var _ml = React.useState(''); var merchantLain = _ml[0]; var setMerchantLain = _ml[1];
   var _f = React.useState([]); var files = _f[0]; var setFiles = _f[1];
-  var _d = React.useState(null); var data = _d[0]; var setData = _d[1];
+  var _d = React.useState(null); var daftar = _d[0]; var setDaftar = _d[1]; // [{ data, peringatan }], satu per transaksi
   var _w = React.useState([]); var peringatan = _w[0]; var setPeringatan = _w[1];
   var _b = React.useState(''); var sibuk = _b[0]; var setSibuk = _b[1]; // '' | 'baca' | 'kirim'
   var _e = React.useState(''); var err = _e[0]; var setErr = _e[1];
@@ -54125,12 +54125,12 @@ function UploadPph23Page(props) {
   }
   function baca(list) {
     var ke = ++bacaKe.current;
-    setFiles(list); setData(null); setPeringatan([]); setErr(''); setHasil(null);
+    setFiles(list); setDaftar(null); setPeringatan([]); setErr(''); setHasil(null);
     if (!list.length) { setSibuk(''); return; }
     setSibuk('baca');
     api('baca', { files: list }).then(function(r) {
       if (ke !== bacaKe.current) return;
-      setData(r.data); setPeringatan(r.peringatan || []);
+      setDaftar(r.transaksi); setPeringatan(r.peringatanFile || []);
     }).catch(function(e) { if (ke === bacaKe.current) setErr(e.message); })
       .finally(function() { if (ke === bacaKe.current) setSibuk(''); });
   }
@@ -54145,16 +54145,18 @@ function UploadPph23Page(props) {
   }
   function kosongkan() {
     bacaKe.current++;
-    setPemasok(''); setPemasokLain(''); setMerchant(''); setMerchantLain(''); setFiles([]); setData(null); setPeringatan([]); setErr(''); setSibuk('');
+    setPemasok(''); setPemasokLain(''); setMerchant(''); setMerchantLain(''); setFiles([]); setDaftar(null); setPeringatan([]); setErr(''); setSibuk('');
   }
   function kirim() {
     setErr('');
     if (!pemasokFinal) { setErr('Nama pemasok belum diisi.'); return; }
     if (pilihanMerchant && !merchantFinal) { setErr('Nama merchant belum diisi.'); return; }
-    var kurang = PPH23_FIELD.filter(function(f) { return f[2] && (data[f[0]] === '' || data[f[0]] == null); }).map(function(f) { return f[1]; });
-    if (kurang.length) { setErr('Belum diisi: ' + kurang.join(', ')); return; }
+    for (var i = 0; i < daftar.length; i++) {
+      var kurang = PPH23_FIELD.filter(function(f) { return f[2] && (daftar[i].data[f[0]] === '' || daftar[i].data[f[0]] == null); }).map(function(f) { return f[1]; });
+      if (kurang.length) { setErr((daftar.length > 1 ? 'Transaksi ' + (i + 1) + ' belum diisi: ' : 'Belum diisi: ') + kurang.join(', ')); return; }
+    }
     setSibuk('kirim');
-    api('kirim', { pemasok: pemasokFinal, merchant: merchantFinal, files: files, data: data })
+    api('kirim', { pemasok: pemasokFinal, merchant: merchantFinal, files: files, transaksi: daftar.map(function(t) { return t.data; }) })
       .then(function(r) { kosongkan(); setHasil(r); })
       .catch(function(e) { setErr(e.message); })
       .finally(function() { setSibuk(''); });
@@ -54176,13 +54178,14 @@ function UploadPph23Page(props) {
 
   return h('div', { style: { padding: '28px 24px', maxWidth: 760 } },
     h('h2', { style: { fontSize: 20, marginBottom: 4 } }, 'UPLOAD PPH23'),
-    h('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 18 } }, 'Satu kali kirim untuk satu transaksi: invoice saja, atau invoice dan faktur pajaknya.'),
+    h('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 18 } }, 'Upload invoice, faktur pajak, atau keduanya. Satu file boleh berisi beberapa faktur, asal pemasok dan merchantnya sama.'),
     hasil && kotakPesan('var(--green)', [
-      h('div', { key: 1, style: { fontWeight: 600 } }, hasil.sudahAda
-        ? 'Invoice ini sudah ada di baris ' + hasil.baris + '. File ditambahkan dan kolom yang kosong dilengkapi.'
-        : 'Terkirim. Data masuk ke tab PPH23 baris ' + hasil.baris + '.'),
-      h('div', { key: 2 }, 'Folder: ', h('a', { href: hasil.folderLink, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--accent2)' } }, hasil.folder)),
-      hasil.catatan ? h('div', { key: 3, style: { color: 'var(--amber)' } }, hasil.catatan) : null
+      h('div', { key: 1, style: { fontWeight: 600 } }, 'Terkirim ke tab PPH23: ' + hasil.hasil.length + ' transaksi.'),
+      hasil.hasil.map(function(x, i) {
+        return h('div', { key: 'b' + i }, 'Baris ' + x.baris + ': ' + x.noInvoice + (x.sudahAda ? ' (sudah ada, file ditambahkan dan kolom kosong dilengkapi)' : ''),
+          x.catatan ? h('div', { style: { color: 'var(--amber)' } }, x.catatan) : null);
+      }),
+      h('div', { key: 2 }, 'Folder: ', h('a', { href: hasil.folderLink, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--accent2)' } }, hasil.folder))
     ]),
     h('div', { className: 'card' },
       kotak('pemasok', 'Nama pemasok', pilih('pemasok', pemasok, function(v) { setPemasok(v); setMerchant(''); setMerchantLain(''); setPemasokLain(''); setHasil(null); }, PPH23_PEMASOK)),
@@ -54199,24 +54202,35 @@ function UploadPph23Page(props) {
       }),
       sibuk === 'baca' && h('p', { role: 'status', style: { fontSize: 13, color: 'var(--text2)' } }, 'Membaca file...'),
       peringatan.length > 0 && h('div', { style: { marginTop: 12 } }, kotakPesan('var(--amber)', peringatan.map(function(p, i) { return h('div', { key: i }, p); }))),
-      data && h('div', { style: { marginTop: 14, paddingTop: 16, borderTop: '1px solid var(--border)' } },
-        h('p', { style: { fontSize: 13, color: 'var(--text2)', marginBottom: 12 } }, 'Cek hasil bacaan, betulkan kalau ada yang salah. Tanda * wajib diisi.'),
-        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', columnGap: 14 } },
-          PPH23_FIELD.map(function(f) {
-            var k = f[0], uang = PPH23_ANGKA.indexOf(k) !== -1, v = data[k] == null ? '' : data[k];
-            return kotak(k, f[1] + (f[2] ? ' *' : ''), h('input', {
-              id: 'pph23-' + k, type: k === 'tanggal' ? 'date' : 'text', inputMode: uang || k === 'npwp' ? 'numeric' : undefined, disabled: sibuk === 'kirim',
-              value: uang && v !== '' ? Number(v).toLocaleString('id-ID') : v,
-              onChange: function(e) {
-                var t = e.target.value;
-                if (uang) { t = t.replace(/\D/g, ''); t = t === '' ? '' : Number(t); }
-                setData(function(o) { var n = Object.assign({}, o); n[k] = t; return n; });
-              },
-              style: Object.assign({}, sInput, f[2] && v === '' ? { borderColor: 'var(--amber)' } : {})
-            }));
-          }))),
+      daftar && h('p', { style: { fontSize: 13, color: 'var(--text2)', margin: '14px 0 0' } },
+        (daftar.length > 1 ? 'Terbaca ' + daftar.length + ' transaksi, masing-masing jadi satu baris di Sheet. ' : '') + 'Cek hasil bacaan, betulkan kalau ada yang salah. Tanda * wajib diisi.'),
+      daftar && daftar.map(function(t, n) {
+        return h('div', { key: n, style: { marginTop: 14, paddingTop: 16, borderTop: '1px solid var(--border)' } },
+          daftar.length > 1 && h('h3', { style: { fontSize: 15, marginBottom: 12 } }, 'Transaksi ' + (n + 1) + ' dari ' + daftar.length),
+          t.peringatan.length > 0 && kotakPesan('var(--amber)', t.peringatan.map(function(p, i) { return h('div', { key: i }, p); })),
+          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', columnGap: 14 } },
+            PPH23_FIELD.map(function(f) {
+              var k = f[0], id = k + '-' + n, uang = PPH23_ANGKA.indexOf(k) !== -1, v = t.data[k] == null ? '' : t.data[k];
+              return kotak(id, f[1] + (f[2] ? ' *' : ''), h('input', {
+                id: 'pph23-' + id, type: k === 'tanggal' ? 'date' : 'text', inputMode: uang || k === 'npwp' ? 'numeric' : undefined, disabled: sibuk === 'kirim',
+                value: uang && v !== '' ? Number(v).toLocaleString('id-ID') : v,
+                onChange: function(e) {
+                  var isi = e.target.value;
+                  if (uang) { isi = isi.replace(/\D/g, ''); isi = isi === '' ? '' : Number(isi); }
+                  setDaftar(function(o) {
+                    return o.map(function(x, i) {
+                      if (i !== n) return x;
+                      var baru = Object.assign({}, x.data); baru[k] = isi;
+                      return Object.assign({}, x, { data: baru });
+                    });
+                  });
+                },
+                style: Object.assign({}, sInput, f[2] && v === '' ? { borderColor: 'var(--amber)' } : {})
+              }));
+            })));
+      }),
       err && h('div', { style: { marginTop: 12 } }, kotakPesan('var(--red)', err)),
-      h('button', { type: 'button', className: 'btn btn-primary', disabled: !data || !!sibuk, onClick: kirim, style: { marginTop: 8, opacity: !data || sibuk ? 0.5 : 1 } }, sibuk === 'kirim' ? 'Mengirim...' : 'Kirim')
+      h('button', { type: 'button', className: 'btn btn-primary', disabled: !daftar || !!sibuk, onClick: kirim, style: { marginTop: 8, opacity: !daftar || sibuk ? 0.5 : 1 } }, sibuk === 'kirim' ? 'Mengirim...' : 'Kirim' + (daftar && daftar.length > 1 ? ' ' + daftar.length + ' transaksi' : ''))
     )
   );
 }
