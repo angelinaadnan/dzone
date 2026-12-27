@@ -51095,23 +51095,38 @@ function BusinessAnalystPage() {
   var _s5 = React.useState('Notebook'); var activeTab = _s5[0]; var setActiveTab = _s5[1];
   var _s6 = React.useState(null); var gpData = _s6[0]; var setGpData = _s6[1];
   var _s7 = React.useState(false); var gpLoading = _s7[0]; var setGpLoading = _s7[1];
+  var _s8 = React.useState(false); var gpDihitung = _s8[0]; var setGpDihitung = _s8[1];
+  var _s9 = React.useState(null); var gpErr = _s9[0]; var setGpErr = _s9[1];
 
   React.useEffect(function() {
     if (!period) return;
     var parts = period.split('-');
     var y = parts[0]; var m = parts[1];
     setLoading(true); setErr(null); setData(null);
-    setGpLoading(true); setGpData(null);
+    setGpLoading(true); setGpData(null); setGpDihitung(false); setGpErr(null);
+    var batal = false, timer = null;
     fetch(BA_API + '?year=' + y + '&month=' + parseInt(m,10))
       .then(function(r) { return r.json(); })
       .then(function(d) { if (d.error) throw new Error(d.error); setData(d); })
       .catch(function(e) { setErr(e.message); })
       .finally(function() { setLoading(false); });
-    fetch('/api/sales-gp?year=' + y + '&month=' + parseInt(m,10))
-      .then(function(r) { return r.json(); })
-      .then(function(d) { if (d.available) setGpData(d); })
-      .catch(function() {})
-      .finally(function() { setGpLoading(false); });
+    // Tarikan pertama sebulan bisa lebih dari 1 menit: connector menjawab "processing" (atau proxy
+    // keburu timeout) sementara hitungannya jalan terus, jadi halaman mencoba lagi sendiri.
+    var selesai = function(pesan) { setGpErr(pesan); setGpLoading(false); };
+    var ambilGp = function(ke) {
+      fetch('/api/sales-gp?year=' + y + '&month=' + parseInt(m,10))
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          if (batal) return;
+          if (d.available) { setGpData(d); setGpLoading(false); return; }
+          var belum = d.reason === 'processing' || /timeout/i.test(d.details || '');
+          if (belum && ke < 20) { setGpDihitung(true); timer = setTimeout(function() { ambilGp(ke + 1); }, 15000); return; }
+          selesai(belum ? 'Belum selesai dihitung, buka lagi beberapa menit lagi' : (d.details || d.reason || 'tidak diketahui'));
+        })
+        .catch(function(e) { if (!batal) selesai(e.message); });
+    };
+    ambilGp(1);
+    return function() { batal = true; if (timer) clearTimeout(timer); };
   }, [period]);
 
   var cs = { background:'var(--surface)', borderRadius:12, padding:'16px 20px', border:'1px solid var(--border)', marginBottom:16 };
@@ -51136,8 +51151,8 @@ function BusinessAnalystPage() {
     // ── Section 0: Penjualan per Sales (revenue + laba dari Accurate) ─
     React.createElement('div', { style:cs },
       React.createElement('div', { style:{ fontWeight:600, fontSize:14, marginBottom:12 } }, '💰 Penjualan per Sales'),
-      gpLoading && React.createElement('div', { style:{ color:'var(--text3)', fontSize:13 } }, '⏳ Memuat data penjualan...'),
-      !gpLoading && !gpData && React.createElement('div', { style:{ color:'var(--text3)', fontSize:13 } }, 'Tidak ada data'),
+      gpLoading && React.createElement('div', { style:{ color:'var(--text3)', fontSize:13 } }, gpDihitung ? '⏳ Sedang dihitung dari Accurate (1–3 menit), tidak perlu muat ulang...' : '⏳ Memuat data penjualan...'),
+      !gpLoading && !gpData && React.createElement('div', { style:{ color: gpErr ? '#ef4444' : 'var(--text3)', fontSize:13 } }, gpErr ? '⚠️ Gagal memuat: ' + gpErr : 'Tidak ada data'),
       gpData && React.createElement(React.Fragment, null,
         React.createElement('div', { style:{ display:'flex', gap:16, marginBottom:16, flexWrap:'wrap' } },
           [
