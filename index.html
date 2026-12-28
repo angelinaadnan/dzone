@@ -54223,7 +54223,7 @@ function ProteksiPage(props) {
         (data ? data.proteksi : []).map(function(x) { return h('option', { key: x.id, value: String(x.id) }, x.nama + (x.aktif ? '' : ' (ditutup)')); })),
       p && h('div', { style: { marginTop: 14 } },
         lengkap && h('p', { style: { fontSize: 13, margin: '0 0 8px' } }, 'Proteksi Rp ' + p.nominal.toLocaleString('id-ID') + ', modal menjadi Rp ' + p.modalBaru.toLocaleString('id-ID') + ', stok per ' + p.tanggal.split('-').reverse().join('/')),
-        p.status === 'menarik' ? pesan('var(--amber)', 'Sedang ' + (p.langkah || 'menarik SN') + '. Biasanya beberapa menit, halaman ini memperbarui sendiri.') :
+        p.status === 'menarik' ? pesan('var(--amber)', 'Sedang ' + (p.langkah || 'menarik SN') + ' di belakang layar. Halaman ini boleh ditutup, tidak perlu ditunggu. Kalau sudah siap, WA masuk ke grup proteksi.') :
           h('p', { style: { fontSize: 14, fontWeight: 600, margin: 0 } }, 'Sudah foto ' + p.sudahFoto + ' dari ' + p.total + ' unit' + (p.tidakDikenal ? ', ' + p.tidakDikenal + ' foto di luar daftar' : '')),
         p.status === 'gagal' && pesan('var(--red)', p.langkah || 'Tarik SN gagal.'),
         p.peringatan && pesan('var(--amber)', p.peringatan),
