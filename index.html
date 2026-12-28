@@ -54093,10 +54093,11 @@ function markupParseTgl(t) {
   return new Date(+m[3], +m[1] - 1, +m[2], +(m[4] || 0), +(m[5] || 0));
 }
 // ─── PROTEKSI HARGA — admin umumkan proteksi, cabang upload foto SN → Drive + Sheet ───
-// Samakan dengan ADMIN / UPLOAD di connector api/proteksi.js
+// Samakan dengan ADMIN / UPLOAD / PANTAU di connector api/proteksi.js
 var PROTEKSI_ADMIN = ['Liana', 'Ops'];
 var PROTEKSI_UPLOAD = ['TC LUVI', 'TC RIZAL', 'PS DARTIK', 'PS TITI', 'Ops', 'Admin Ratih', 'Admin OL Dinda'];
-var PROTEKSI_USERS = PROTEKSI_ADMIN.concat(PROTEKSI_UPLOAD);
+var PROTEKSI_PANTAU = ['Angel', 'Santo']; // hanya melihat
+var PROTEKSI_USERS = PROTEKSI_ADMIN.concat(PROTEKSI_UPLOAD, PROTEKSI_PANTAU);
 
 function proteksiApi(user, path, body) {
   return fetch('/api/c/api/proteksi/' + path, {
@@ -54138,7 +54139,7 @@ function ProteksiPage(props) {
   var _c = React.useState(''); var cabang = _c[0]; var setCabang = _c[1];
   var nomor = React.useRef(0), pilihRef = React.useRef('');
   pilihRef.current = pilih;
-  var admin = !!(data && data.admin);
+  var admin = !!(data && data.admin), lengkap = !!(data && data.lengkap);
   var p = data && data.proteksi.filter(function(x) { return String(x.id) === pilih; })[0];
 
   function muat() {
@@ -54211,7 +54212,7 @@ function ProteksiPage(props) {
 
   return h('div', { style: { padding: '28px 24px', maxWidth: 760 } },
     h('h2', { style: { fontSize: 20, marginBottom: 4 } }, 'Proteksi Harga'),
-    h('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 18 } }, PROTEKSI_UPLOAD.includes(user) ? 'Pilih proteksi, lalu upload foto SN tiap unit. Nama file dan pengecekan SN dikerjakan otomatis.' : 'Buat proteksi baru, lalu pantau unit yang belum difoto cabang.'),
+    h('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 18 } }, PROTEKSI_UPLOAD.includes(user) ? 'Pilih proteksi, lalu upload foto SN tiap unit. Nama file dan pengecekan SN dikerjakan otomatis.' : PROTEKSI_ADMIN.includes(user) ? 'Buat proteksi baru, lalu pantau unit yang belum difoto cabang.' : 'Pantau unit yang sudah dan belum difoto cabang.'),
     admin && h('div', { style: { marginBottom: 14 } }, tombol(bukaForm ? 'Batal' : '+ Proteksi baru', function() { setBukaForm(!bukaForm); })),
     admin && bukaForm && h(ProteksiFormBaru, { userName: user, sInput: sInput, sLabel: sLabel, onJadi: function(r) { setBukaForm(false); muat().then(function() { setPilih(String(r.id)); }); } }),
     err && pesan('var(--red)', err),
@@ -54221,16 +54222,16 @@ function ProteksiPage(props) {
         h('option', { value: '' }, !data ? 'Memuat...' : data.proteksi.length ? '— pilih —' : 'Belum ada proteksi'),
         (data ? data.proteksi : []).map(function(x) { return h('option', { key: x.id, value: String(x.id) }, x.nama + (x.aktif ? '' : ' (ditutup)')); })),
       p && h('div', { style: { marginTop: 14 } },
-        admin && h('p', { style: { fontSize: 13, margin: '0 0 8px' } }, 'Proteksi Rp ' + p.nominal.toLocaleString('id-ID') + ', modal menjadi Rp ' + p.modalBaru.toLocaleString('id-ID') + ', stok per ' + p.tanggal.split('-').reverse().join('/')),
+        lengkap && h('p', { style: { fontSize: 13, margin: '0 0 8px' } }, 'Proteksi Rp ' + p.nominal.toLocaleString('id-ID') + ', modal menjadi Rp ' + p.modalBaru.toLocaleString('id-ID') + ', stok per ' + p.tanggal.split('-').reverse().join('/')),
         p.status === 'menarik' ? pesan('var(--amber)', 'Sedang ' + (p.langkah || 'menarik SN') + '. Biasanya beberapa menit, halaman ini memperbarui sendiri.') :
           h('p', { style: { fontSize: 14, fontWeight: 600, margin: 0 } }, 'Sudah foto ' + p.sudahFoto + ' dari ' + p.total + ' unit' + (p.tidakDikenal ? ', ' + p.tidakDikenal + ' foto di luar daftar' : '')),
         p.status === 'gagal' && pesan('var(--red)', p.langkah || 'Tarik SN gagal.'),
         p.peringatan && pesan('var(--amber)', p.peringatan),
         p.sheetError && pesan('var(--red)', 'Sheet belum terbarui, dicoba lagi otomatis: ' + p.sheetError),
-        admin && h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginTop: 12 } },
+        lengkap && h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginTop: 12 } },
           tautan('Buka Google Sheet', p.sheetLink), tautan('Buka folder foto', p.folderLink),
-          tombol('Tarik ulang SN', function() { aksi('tarik'); }, p.status === 'menarik'),
-          tombol(p.aktif ? 'Tutup proteksi' : 'Buka lagi', function() { aksi('status', { aktif: !p.aktif }); })))),
+          admin && tombol('Tarik ulang SN', function() { aksi('tarik'); }, p.status === 'menarik'),
+          admin && tombol(p.aktif ? 'Tutup proteksi' : 'Buka lagi', function() { aksi('status', { aktif: !p.aktif }); })))),
     PROTEKSI_UPLOAD.includes(user) && p && p.aktif && p.status !== 'menarik' && h('div', { className: 'card', style: { marginTop: 14 } },
       h('label', { htmlFor: 'proteksi-foto', style: sLabel }, 'Foto SN (boleh pilih banyak sekaligus)'),
       h('input', { id: 'proteksi-foto', type: 'file', multiple: true, accept: 'image/*', disabled: kirimJalan, onChange: tambah, style: sInput }),
