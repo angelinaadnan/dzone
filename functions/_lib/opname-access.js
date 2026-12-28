@@ -20,8 +20,6 @@ export const OPNAME_ACCESS = {
   'Admin OL Dinda': { OPS: MANGGA_DUA },
   'Aldi': { OPS: MANGGA_DUA },
   'Deden': { OPS: MANGGA_DUA },
-  // Auditor (hasil ke Sheet MASTER Audit Opname SN)
-  'GITA': { AUDIT: ['*'] },
 };
 
 export const CABANG = ['M2 ADL', 'M2 DZ', 'TC DZ', 'TC HOI', 'TC NMC', 'POINS'];

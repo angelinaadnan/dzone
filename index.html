@@ -694,7 +694,8 @@ var USER_ACCOUNTS = [
 }, {
   name: 'GITA',
   role: 'absensi_only',
-  password: 'gitasafitri'
+  password: 'gitasafitri',
+  disabled: true
 }, {
   name: 'RAFAL',
   role: 'absensi_only',
@@ -773,8 +774,8 @@ var STOCK_AGING_USERS = ['Liana', 'Angel', 'Santo', 'Jenny', 'Lukas'];
 var PROFIT_DASHBOARD_USERS = ['Liana', 'Angel', 'Santo'];
 var WA_MONITOR_USERS = ['Liana', 'Angel', 'Santo'];
 // Scan Opname SN (/opname) — samakan dengan functions/_lib/opname-access.js
-var OPNAME_USERS = ['Angel', 'Santo', 'Liana', 'Admin Ratih', 'Ops', 'Admin OL Dinda', 'Aldi', 'Deden', 'GITA'];
-var CEK_INVOICE_USERS = ['Liana', 'Angel', 'GITA', 'Eliwaty'];
+var OPNAME_USERS = ['Angel', 'Santo', 'Liana', 'Admin Ratih', 'Ops', 'Admin OL Dinda', 'Aldi', 'Deden'];
+var CEK_INVOICE_USERS = ['Liana', 'Angel', 'Eliwaty'];
 var ISI_CAIR_USERS = ['PUTRI'];
 
 // ─── MARK UP LIST: siapa melihat apa (dikonfirmasi user 19/12/2026) ───
@@ -2273,6 +2274,11 @@ function App() {
         var _JSON$parse = JSON.parse(saved),
           name = _JSON$parse.name,
           r = _JSON$parse.role;
+        var akun = USER_ACCOUNTS.find(function (a) { return a.name === name; });
+        if (akun && akun.disabled) {
+          localStorage.removeItem('orderflow_session');
+          return;
+        }
         if (name && r && ROLE_NAV[r]) {
           setUserName(name);
           setRole(r);
@@ -4922,8 +4928,8 @@ function App() {
   var BRANCH_REQUEST_ALLOWED = ['TC RIZAL', 'TC LUVI', 'PS DARTIK'];
   var PESAN_BARANG_ALLOWED_SALES = ['Aldi', 'Eliwaty', 'Tio'];
   var canAccessPesanBarang = ['admin', 'ops', 'admin_pembelian', 'admin_online', 'supervisor'].includes(role) || role === 'sales' && PESAN_BARANG_ALLOWED_SALES.includes(userName);
-  var SALES_HARIAN_USERS = ['Angel', 'Liana', 'Santo', 'GITA'];
-  var ACCURATE_USERS = ['Angel', 'Liana', 'Santo', 'GITA', 'Lukas', 'Eliwaty'];
+  var SALES_HARIAN_USERS = ['Angel', 'Liana', 'Santo'];
+  var ACCURATE_USERS = ['Angel', 'Liana', 'Santo', 'Lukas', 'Eliwaty'];
   var TANYA_SKU_ROLES = ['admin', 'ops', 'admin_online'];
   var REVISI_INV_ITEM = { id: 'revisi_invoice', icon: '✏️', label: 'Revisi Invoice Price', _inSection: 'accurate' };
   var REVISI_INV_CABANG = ['TC LUVI', 'PS DARTIK', 'PS TITI'];
@@ -4975,7 +4981,7 @@ function App() {
     // 3. ACCURATE section
     .concat(accurateSection)
     // 4. FAKTUR PAJAK section
-    .concat(['Admin Ratih','Ops','Admin OL Dinda','Liana','Eliwaty','GITA'].includes(userName) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
+    .concat(['Admin Ratih','Ops','Admin OL Dinda','Liana','Eliwaty'].includes(userName) ? [{ id: '_section_fp', icon: '', label: 'FAKTUR PAJAK', _section: true }, { id: 'buat_fp', icon: '🧾', label: 'Buat FP', _inSection: 'fp' }, { id: 'revisi_fp', icon: '🔄', label: 'Revisi FP', _inSection: 'fp' }, { id: 'batal_fp', icon: '🚫', label: 'Batal FP', _inSection: 'fp' }] : [])
     // 5. ISI Cair & Lunas (hanya PUTRI)
     .concat(ISI_CAIR_USERS.includes(userName) ? [{ id: 'isi_cair', icon: '💰', label: 'ISI Cair & Lunas' }] : [])
     // 5b. MARK UP LIST (per sales, lihat markupSalesBoleh)
@@ -6480,7 +6486,7 @@ function AbsensiPage(_ref46) {
     return u.name && u.name !== 'Supervisor' && u.role !== 'absensi_only';
   });
   var lainnyaUsers = USER_ACCOUNTS.filter(function (u) {
-    return u.role === 'absensi_only';
+    return u.role === 'absensi_only' && !u.disabled;
   });
   var dayRecs = attendance.filter(function (a) {
     return a.date === selDate && (canViewAll || a.user_name === userName);
@@ -49677,7 +49683,7 @@ function RevisiFPPage() {
     e2('div', { style: { background: 'rgba(99,102,241,.08)', border: '1px solid rgba(99,102,241,.25)', borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 13 } },
       e2('span', { style: { fontWeight: 700, color: 'var(--accent)' } }, '📅 Jadwal pengerjaan: tanggal 1 dan 15 tiap bulan'),
       e2('br', null),
-      e2('span', { style: { color: 'var(--muted)' } }, 'Kirim request kapan saja → bagian tax (Gita) akan proses di tanggal berikutnya → no FP baru otomatis masuk ke Accurate.')
+      e2('span', { style: { color: 'var(--muted)' } }, 'Kirim request kapan saja → bagian tax akan proses di tanggal berikutnya → no FP baru otomatis masuk ke Accurate.')
     ),
 
     // Tab selector
@@ -49692,7 +49698,7 @@ function RevisiFPPage() {
         ? e2('div', { style: { background: 'rgba(22,163,74,.08)', border: '1px solid #16a34a', borderRadius: 8, padding: '16px 20px', textAlign: 'center' } },
             e2('div', { style: { fontSize: 22, marginBottom: 6 } }, '✅'),
             e2('div', { style: { fontWeight: 700, color: '#16a34a' } }, 'Request berhasil dikirim'),
-            e2('div', { style: { fontSize: 13, color: 'var(--muted)', marginTop: 4 } }, 'Gita akan proses pada tgl 1 atau 15 bulan ini.'),
+            e2('div', { style: { fontSize: 13, color: 'var(--muted)', marginTop: 4 } }, 'Bagian tax akan proses pada tgl 1 atau 15 bulan ini.'),
             e2('button', { style: Object.assign({}, btnPrimary, { marginTop: 16, background: 'var(--muted)' }), onClick: function() { setRSt('idle'); } }, 'Kirim Request Lagi')
           )
         : e2('div', null,
