@@ -4988,6 +4988,8 @@ function App() {
     .concat(markupPunyaMenu(userName) ? [{ id: 'markup_list', icon: '🏷', label: 'MARK UP LIST' }] : [])
     // 5c. UPLOAD PPH23 (akses: PPH23_USERS)
     .concat(PPH23_USERS.includes(userName) ? [{ id: 'upload_pph23', icon: '🧾', label: 'UPLOAD PPH23' }] : [])
+    // 5d. PROTEKSI HARGA (akses: PROTEKSI_USERS)
+    .concat(PROTEKSI_USERS.includes(userName) ? [{ id: 'proteksi', icon: '🛡', label: 'Proteksi Harga' }] : [])
     // 6. Sisa item non-KPI (kecuali Absensi — dipindah ke bawah)
     .concat(_baseNav.slice(_kpiEnd).filter(function(n) { return n.id !== 'absensi'; }))
     .concat(userName === 'Eliwaty' ? [{ id: 'op_kurir_history', icon: '🚚', label: 'History Kurir' }] : [])
@@ -5473,7 +5475,7 @@ function App() {
     onUpdate: updateCourierTask,
     createdBy: userName,
     createdByRole: "admin_online"
-  }), STOCK_CALC_USERS.includes(userName) && page === 'stock_calculator' && /*#__PURE__*/React.createElement(StockCalculatorPage, null), STOCK_AGING_USERS.includes(userName) && page === 'stock_aging' && /*#__PURE__*/React.createElement(StockAgingPage, null), PROFIT_DASHBOARD_USERS.includes(userName) && page === 'profit_dashboard' && /*#__PURE__*/React.createElement(ProfitDashboardPage, null), ISI_CAIR_USERS.includes(userName) && page === 'isi_cair' && /*#__PURE__*/React.createElement(PutriToolsPage, null), PPH23_USERS.includes(userName) && page === 'upload_pph23' && /*#__PURE__*/React.createElement(UploadPph23Page, { userName: userName }), markupPunyaMenu(userName) && page === 'markup_list' && /*#__PURE__*/React.createElement(MarkupListPage, { userName: userName }), (function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) && page === 'doc_archive' && /*#__PURE__*/React.createElement(DocArchivePage, { userName: userName, userAccount: u }); })(), canAccessPesanBarang && page === 'pesan_barang' && /*#__PURE__*/React.createElement(PesanBarangPage, {
+  }), STOCK_CALC_USERS.includes(userName) && page === 'stock_calculator' && /*#__PURE__*/React.createElement(StockCalculatorPage, null), STOCK_AGING_USERS.includes(userName) && page === 'stock_aging' && /*#__PURE__*/React.createElement(StockAgingPage, null), PROFIT_DASHBOARD_USERS.includes(userName) && page === 'profit_dashboard' && /*#__PURE__*/React.createElement(ProfitDashboardPage, null), ISI_CAIR_USERS.includes(userName) && page === 'isi_cair' && /*#__PURE__*/React.createElement(PutriToolsPage, null), PPH23_USERS.includes(userName) && page === 'upload_pph23' && /*#__PURE__*/React.createElement(UploadPph23Page, { userName: userName }), PROTEKSI_USERS.includes(userName) && page === 'proteksi' && /*#__PURE__*/React.createElement(ProteksiPage, { userName: userName }), markupPunyaMenu(userName) && page === 'markup_list' && /*#__PURE__*/React.createElement(MarkupListPage, { userName: userName }), (function(){ var u = USER_ACCOUNTS.find(function(a){ return a.name === userName; }); return canDocArchive(u) && page === 'doc_archive' && /*#__PURE__*/React.createElement(DocArchivePage, { userName: userName, userAccount: u }); })(), canAccessPesanBarang && page === 'pesan_barang' && /*#__PURE__*/React.createElement(PesanBarangPage, {
     orders: purchaseOrders,
     onSave: savePurchaseOrder,
     onUpdate: updatePurchaseOrder,
@@ -54090,6 +54092,216 @@ function markupParseTgl(t) {
   if (!m) return null;
   return new Date(+m[3], +m[1] - 1, +m[2], +(m[4] || 0), +(m[5] || 0));
 }
+// ─── PROTEKSI HARGA — admin umumkan proteksi, cabang upload foto SN → Drive + Sheet ───
+// Samakan dengan ADMIN / UPLOAD di connector api/proteksi.js
+var PROTEKSI_ADMIN = ['Liana', 'Ops'];
+var PROTEKSI_UPLOAD = ['TC LUVI', 'TC RIZAL', 'PS DARTIK', 'PS TITI', 'Ops', 'Admin Ratih', 'Admin OL Dinda'];
+var PROTEKSI_USERS = PROTEKSI_ADMIN.concat(PROTEKSI_UPLOAD);
+
+function proteksiApi(user, path, body) {
+  return fetch('/api/c/api/proteksi/' + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ user: user }, body))
+  }).then(function(r) {
+    return r.text().then(function(t) {
+      var j; try { j = JSON.parse(t); } catch (_) { throw new Error('Server tidak menjawab dengan benar. Coba lagi.'); }
+      if (!r.ok || j.error) throw new Error(j.error || 'Gagal (' + r.status + ')');
+      return j;
+    });
+  });
+}
+// Foto HP diperkecil sebelum dikirim (barcode tetap terbaca), sekaligus mengubah HEIC jadi JPG
+function proteksiKecilkan(file) {
+  return new Promise(function(ok, gagal) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function() {
+      var k = Math.min(1, 2600 / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok({ name: file.name, base64: c.toDataURL('image/jpeg', 0.88).split(',')[1] });
+    };
+    img.onerror = function() { URL.revokeObjectURL(url); gagal(new Error('Foto tidak bisa dibuka')); };
+    img.src = url;
+  });
+}
+
+function ProteksiPage(props) {
+  var h = React.createElement, user = props.userName;
+  var _d = React.useState(null); var data = _d[0]; var setData = _d[1];
+  var _i = React.useState(''); var pilih = _i[0]; var setPilih = _i[1];
+  var _t = React.useState(null); var unit = _t[0]; var setUnit = _t[1];
+  var _a = React.useState([]); var antre = _a[0]; var setAntre = _a[1]; // [{ k, nama, file, status, pesan, sn }]
+  var _k = React.useState(false); var kirimJalan = _k[0]; var setKirimJalan = _k[1];
+  var _e = React.useState(''); var err = _e[0]; var setErr = _e[1];
+  var _b = React.useState(false); var bukaForm = _b[0]; var setBukaForm = _b[1];
+  var _c = React.useState(''); var cabang = _c[0]; var setCabang = _c[1];
+  var nomor = React.useRef(0), pilihRef = React.useRef('');
+  pilihRef.current = pilih;
+  var admin = !!(data && data.admin);
+  var p = data && data.proteksi.filter(function(x) { return String(x.id) === pilih; })[0];
+
+  function muat() {
+    return proteksiApi(user, 'daftar', {}).then(function(r) { setData(r); return r; }).catch(function(e) { setErr(e.message); });
+  }
+  function muatUnit(id) {
+    return proteksiApi(user, 'detail', { id: Number(id) }).then(function(r) { if (pilihRef.current === String(id)) setUnit(r.unit); }).catch(function(e) { setErr(e.message); });
+  }
+  React.useEffect(function() {
+    muat().then(function(r) {
+      var a = r ? r.proteksi.filter(function(x) { return x.aktif; }) : [];
+      if (a.length === 1) setPilih(String(a[0].id));
+    });
+  }, []);
+  React.useEffect(function() { setUnit(null); setAntre([]); setCabang(''); setErr(''); if (pilih) muatUnit(pilih); }, [pilih]);
+  var menarik = !!(data && data.proteksi.some(function(x) { return x.status === 'menarik'; }));
+  React.useEffect(function() {
+    if (!menarik) return;
+    var t = setInterval(function() {
+      muat().then(function(r) {
+        var x = r && r.proteksi.filter(function(y) { return String(y.id) === pilihRef.current; })[0];
+        if (x && x.status !== 'menarik') muatUnit(x.id);
+      });
+    }, 8000);
+    return function() { clearInterval(t); };
+  }, [menarik]);
+
+  function ubah(k, isi) { setAntre(function(l) { return l.map(function(x) { return x.k === k ? Object.assign({}, x, isi) : x; }); }); }
+  function kirimSatu(item, sn) {
+    ubah(item.k, { status: 'kirim', pesan: 'Mengirim dan membaca SN...' });
+    return proteksiKecilkan(item.file).then(function(f) {
+      return proteksiApi(user, 'foto', { id: Number(pilih), file: f, sn: sn || undefined });
+    }).then(function(r) {
+      if (r.perluSn) { ubah(item.k, { status: 'tanya', pesan: r.pesan, sn: (r.calon || []).join(' ') }); return; }
+      ubah(item.k, { status: r.tidakDiDaftar.length ? 'asing' : 'ok', sn: r.sn.join(' '), pesan: (r.sudahPernah ? 'Sudah pernah diupload: ' : 'Tersimpan: ') + r.namaFile + (r.tidakDiDaftar.length ? '. SN ini tidak ada di daftar, akan dicek admin.' : '') });
+    }).catch(function(e) { ubah(item.k, { status: 'gagal', pesan: e.message }); });
+  }
+  function selesai() { setKirimJalan(false); muat(); muatUnit(pilih); }
+  function tambah(ev) {
+    var baru = Array.prototype.slice.call(ev.target.files || []).map(function(f) { return { k: ++nomor.current, nama: f.name, file: f, status: 'antre', pesan: 'Menunggu', sn: '' }; });
+    ev.target.value = '';
+    if (!baru.length) return;
+    setAntre(function(l) { return baru.concat(l); });
+    setKirimJalan(true);
+    baru.reduce(function(j, x) { return j.then(function() { return kirimSatu(x); }); }, Promise.resolve()).then(selesai);
+  }
+  function ulang(x, sn) { setKirimJalan(true); kirimSatu(x, sn).then(selesai); }
+  function aksi(path, body) { setErr(''); proteksiApi(user, path, Object.assign({ id: p.id }, body)).then(muat).catch(function(e) { setErr(e.message); }); }
+
+  var sLabel = { display: 'block', fontSize: 12, color: 'var(--text2)', marginBottom: 5 };
+  var sInput = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', background: 'var(--bg3)', color: 'var(--text)', border: '1px solid var(--border2)', borderRadius: 8, fontSize: 16 };
+  var warna = { ok: 'var(--green)', asing: 'var(--amber)', tanya: 'var(--amber)', gagal: 'var(--red)' };
+  function pesan(w, isi) { return h('div', { role: 'status', style: { border: '1px solid ' + w, borderRadius: 8, padding: '10px 14px', margin: '12px 0', fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-line' } }, isi); }
+  function tombol(label, fn, mati) { return h('button', { type: 'button', className: 'btn btn-secondary', disabled: !!mati, onClick: fn, style: { padding: '8px 12px', fontSize: 13 } }, label); }
+  function tautan(label, url) { return url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--accent2)', fontSize: 13 } }, label) : null; }
+
+  var daftarCabang = unit ? unit.map(function(u) { return u.cabang; }).filter(function(c, i, l) { return c && l.indexOf(c) === i; }) : [];
+  var tampil = (unit || []).filter(function(u) { return !cabang || u.cabang === cabang; });
+  var belum = tampil.filter(function(u) { return u.diStok && !u.foto; }), sudah = tampil.filter(function(u) { return u.diStok && u.foto; });
+  var asing = (unit || []).filter(function(u) { return !u.diStok; });
+  function kelompok(judul, w, list) {
+    return list.length ? h('div', { style: { marginTop: 16 } },
+      h('h3', { style: { fontSize: 14, marginBottom: 6, color: w } }, judul + ' (' + list.length + ')'),
+      list.map(function(u) {
+        return h('div', { key: u.sn, style: { padding: '8px 0', borderTop: '1px solid var(--border)', fontSize: 13 } },
+          h('div', { style: { fontWeight: 600, overflowWrap: 'anywhere' } }, u.sn),
+          h('div', { style: { color: 'var(--text2)', fontSize: 12 } }, [u.cabang, u.nama].filter(Boolean).join(' · ') || 'Cek: salah unit, sudah terjual, atau SN salah ketik'));
+      })) : null;
+  }
+
+  return h('div', { style: { padding: '28px 24px', maxWidth: 760 } },
+    h('h2', { style: { fontSize: 20, marginBottom: 4 } }, 'Proteksi Harga'),
+    h('p', { style: { color: 'var(--text2)', fontSize: 13, marginBottom: 18 } }, PROTEKSI_UPLOAD.includes(user) ? 'Pilih proteksi, lalu upload foto SN tiap unit. Nama file dan pengecekan SN dikerjakan otomatis.' : 'Buat proteksi baru, lalu pantau unit yang belum difoto cabang.'),
+    admin && h('div', { style: { marginBottom: 14 } }, tombol(bukaForm ? 'Batal' : '+ Proteksi baru', function() { setBukaForm(!bukaForm); })),
+    admin && bukaForm && h(ProteksiFormBaru, { userName: user, sInput: sInput, sLabel: sLabel, onJadi: function(r) { setBukaForm(false); muat().then(function() { setPilih(String(r.id)); }); } }),
+    err && pesan('var(--red)', err),
+    h('div', { className: 'card' },
+      h('label', { htmlFor: 'proteksi-pilih', style: sLabel }, 'Proteksi yang sedang berlangsung'),
+      h('select', { id: 'proteksi-pilih', value: pilih, disabled: !data || kirimJalan, onChange: function(e) { setPilih(e.target.value); }, style: sInput },
+        h('option', { value: '' }, !data ? 'Memuat...' : data.proteksi.length ? '— pilih —' : 'Belum ada proteksi'),
+        (data ? data.proteksi : []).map(function(x) { return h('option', { key: x.id, value: String(x.id) }, x.nama + (x.aktif ? '' : ' (ditutup)')); })),
+      p && h('div', { style: { marginTop: 14 } },
+        admin && h('p', { style: { fontSize: 13, margin: '0 0 8px' } }, 'Proteksi Rp ' + p.nominal.toLocaleString('id-ID') + ', modal menjadi Rp ' + p.modalBaru.toLocaleString('id-ID') + ', stok per ' + p.tanggal.split('-').reverse().join('/')),
+        p.status === 'menarik' ? pesan('var(--amber)', 'Sedang ' + (p.langkah || 'menarik SN') + '. Biasanya beberapa menit, halaman ini memperbarui sendiri.') :
+          h('p', { style: { fontSize: 14, fontWeight: 600, margin: 0 } }, 'Sudah foto ' + p.sudahFoto + ' dari ' + p.total + ' unit' + (p.tidakDikenal ? ', ' + p.tidakDikenal + ' foto di luar daftar' : '')),
+        p.status === 'gagal' && pesan('var(--red)', p.langkah || 'Tarik SN gagal.'),
+        p.peringatan && pesan('var(--amber)', p.peringatan),
+        p.sheetError && pesan('var(--red)', 'Sheet belum terbarui, dicoba lagi otomatis: ' + p.sheetError),
+        admin && h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginTop: 12 } },
+          tautan('Buka Google Sheet', p.sheetLink), tautan('Buka folder foto', p.folderLink),
+          tombol('Tarik ulang SN', function() { aksi('tarik'); }, p.status === 'menarik'),
+          tombol(p.aktif ? 'Tutup proteksi' : 'Buka lagi', function() { aksi('status', { aktif: !p.aktif }); })))),
+    PROTEKSI_UPLOAD.includes(user) && p && p.aktif && p.status !== 'menarik' && h('div', { className: 'card', style: { marginTop: 14 } },
+      h('label', { htmlFor: 'proteksi-foto', style: sLabel }, 'Foto SN (boleh pilih banyak sekaligus)'),
+      h('input', { id: 'proteksi-foto', type: 'file', multiple: true, accept: 'image/*', disabled: kirimJalan, onChange: tambah, style: sInput }),
+      kirimJalan && h('p', { role: 'status', style: { fontSize: 13, color: 'var(--text2)', margin: '10px 0 0' } }, 'Jangan tutup halaman ini sampai semua foto selesai.'),
+      antre.map(function(x) {
+        return h('div', { key: x.k, style: { padding: '10px 0', borderTop: '1px solid var(--border)', marginTop: 10, fontSize: 13 } },
+          h('div', { style: { overflowWrap: 'anywhere', color: 'var(--text2)', fontSize: 12 } }, x.nama),
+          h('div', { style: { color: warna[x.status] || 'var(--text)', overflowWrap: 'anywhere' } }, x.pesan),
+          x.status === 'tanya' && h('div', { style: { display: 'flex', gap: 8, marginTop: 8 } },
+            h('input', { type: 'text', 'aria-label': 'SN untuk ' + x.nama, value: x.sn, placeholder: 'Ketik SN unit di foto ini', disabled: kirimJalan, autoCapitalize: 'characters', onChange: function(e) { ubah(x.k, { sn: e.target.value.toUpperCase() }); }, style: Object.assign({}, sInput, { flex: 1, minWidth: 0 }) }),
+            tombol('Simpan', function() { ulang(x, x.sn); }, kirimJalan || !x.sn.trim())),
+          x.status === 'gagal' && h('div', { style: { marginTop: 8 } }, tombol('Coba lagi', function() { ulang(x, x.sn); }, kirimJalan)));
+      })),
+    p && unit && unit.length > 0 && h('div', { className: 'card', style: { marginTop: 14 } },
+      h('label', { htmlFor: 'proteksi-cabang', style: sLabel }, 'Cabang'),
+      h('select', { id: 'proteksi-cabang', value: cabang, onChange: function(e) { setCabang(e.target.value); }, style: sInput },
+        h('option', { value: '' }, 'Semua cabang'), daftarCabang.map(function(c) { return h('option', { key: c, value: c }, c); })),
+      kelompok('Belum ada foto', 'var(--red)', belum),
+      kelompok('Ada foto, SN tidak ada di daftar', 'var(--amber)', asing),
+      kelompok('Sudah ada foto', 'var(--green)', sudah))
+  );
+}
+
+function ProteksiFormBaru(props) {
+  var h = React.createElement, sInput = props.sInput, sLabel = props.sLabel;
+  var _n = React.useState(''); var nama = _n[0]; var setNama = _n[1];
+  var _p = React.useState(''); var nominal = _p[0]; var setNominal = _p[1];
+  var _m = React.useState(''); var modal = _m[0]; var setModal = _m[1];
+  var _t = React.useState(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)); var tanggal = _t[0]; var setTanggal = _t[1];
+  var _q = React.useState(''); var kata = _q[0]; var setKata = _q[1];
+  var _h = React.useState(null); var hasil = _h[0]; var setHasil = _h[1];
+  var _b = React.useState([]); var barang = _b[0]; var setBarang = _b[1];
+  var _s = React.useState(''); var sibuk = _s[0]; var setSibuk = _s[1];
+  var _e = React.useState(''); var err = _e[0]; var setErr = _e[1];
+  var kunci = function(x) { return x.db + '|' + x.kode; };
+  var dipilih = function(x) { return barang.some(function(b) { return kunci(b) === kunci(x); }); };
+  function cari(ev) {
+    ev.preventDefault(); setErr(''); setSibuk('cari');
+    proteksiApi(props.userName, 'barang', { q: kata }).then(setHasil).catch(function(e) { setErr(e.message); }).finally(function() { setSibuk(''); });
+  }
+  function toggle(x) { setBarang(dipilih(x) ? barang.filter(function(b) { return kunci(b) !== kunci(x); }) : barang.concat([x])); }
+  function buat() {
+    setErr(''); setSibuk('buat');
+    proteksiApi(props.userName, 'buat', { nama: nama, nominal: nominal, modalBaru: modal, tanggal: tanggal, barang: barang })
+      .then(props.onJadi).catch(function(e) { setErr(e.message); setSibuk(''); });
+  }
+  function kotak(id, label, isi) { return h('div', { style: { marginBottom: 14 } }, h('label', { htmlFor: 'pb-' + id, style: sLabel }, label), isi); }
+  function rupiah(id, v, set) { return h('input', { id: 'pb-' + id, type: 'text', inputMode: 'numeric', value: v === '' ? '' : Number(v).toLocaleString('id-ID'), onChange: function(e) { set(e.target.value.replace(/\D/g, '')); }, style: sInput }); }
+  function baris(x) {
+    return h('label', { key: kunci(x), style: { display: 'flex', gap: 10, padding: '8px 0', borderTop: '1px solid var(--border)', fontSize: 13, cursor: 'pointer', textTransform: 'none', letterSpacing: 'normal', color: 'var(--text)', marginBottom: 0 } },
+      h('input', { type: 'checkbox', style: { width: 18, height: 18, flex: 'none', margin: 0 }, checked: dipilih(x), onChange: function() { toggle(x); } }),
+      h('span', { style: { flex: 1, minWidth: 0 } }, x.nama, h('span', { style: { display: 'block', color: 'var(--text2)', fontSize: 12 } }, x.pt + ' · stok sekarang ' + x.stok)));
+  }
+  var lengkap = nama.trim() && nominal && modal && tanggal && barang.length;
+  return h('div', { className: 'card', style: { marginBottom: 14 } },
+    kotak('nama', 'Nama proteksi (muncul di pilihan cabang)', h('input', { id: 'pb-nama', type: 'text', value: nama, maxLength: 80, placeholder: 'ADVAN SOULMATE X2 DES 2026', onChange: function(e) { setNama(e.target.value.toUpperCase()); }, style: sInput })),
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', columnGap: 14 } },
+      kotak('nominal', 'Proteksi sebesar (Rp)', rupiah('nominal', nominal, setNominal)),
+      kotak('modal', 'Modal menjadi (Rp)', rupiah('modal', modal, setModal)),
+      kotak('tanggal', 'Stok per tanggal', h('input', { id: 'pb-tanggal', type: 'date', value: tanggal, onChange: function(e) { setTanggal(e.target.value); }, style: sInput }))),
+    h('form', { onSubmit: cari }, kotak('cari', 'Cari barang yang kena proteksi', h('div', { style: { display: 'flex', gap: 8 } },
+      h('input', { id: 'pb-cari', type: 'text', value: kata, placeholder: 'advan soulmate x2', onChange: function(e) { setKata(e.target.value); }, style: Object.assign({}, sInput, { flex: 1, minWidth: 0 }) }),
+      h('button', { type: 'submit', className: 'btn btn-secondary', disabled: !!sibuk || kata.trim().length < 3 }, sibuk === 'cari' ? 'Mencari...' : 'Cari')))),
+    barang.length > 0 && h('div', { style: { marginBottom: 12 } }, h('div', { style: sLabel }, 'Dipilih: ' + barang.length + ' barang'), barang.map(baris)),
+    hasil && h('div', { style: { maxHeight: 320, overflowY: 'auto', marginBottom: 12 } },
+      h('div', { style: sLabel }, hasil.barang.length ? 'Centang yang kena proteksi' + (hasil.terpotong ? ' (hasil terlalu banyak, perjelas kata pencarian)' : '') : 'Tidak ada barang yang cocok.'),
+      hasil.barang.filter(function(x) { return !dipilih(x); }).map(baris)),
+    err && h('div', { role: 'alert', style: { color: 'var(--red)', fontSize: 13, marginBottom: 10 } }, err),
+    h('button', { type: 'button', className: 'btn btn-primary', disabled: !lengkap || !!sibuk, onClick: buat, style: { opacity: !lengkap || sibuk ? 0.5 : 1 } }, sibuk === 'buat' ? 'Membuat...' : 'Buat dan tarik SN semua cabang'));
+}
+
 // ─── UPLOAD PPH23 — sales kirim invoice/faktur pajak pemasok → Drive + tab PPH23 ───
 // Akses dari user 24/12/2026 — samakan dengan USERS di connector api/pph23.js
 var PPH23_USERS = ['Ade', 'Lili', 'PS DARTIK', 'PS TITI', 'TC SANDI', 'Eliwaty', 'Liana'];
