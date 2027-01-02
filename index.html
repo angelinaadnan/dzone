@@ -50244,6 +50244,11 @@ function RevisiKodePelangganPage() {
   var _tl = React.useState(false); var taxLoading = _tl[0]; var setTaxLoading = _tl[1];
   var _te = React.useState(null); var taxErr = _te[0]; var setTaxErr = _te[1];
 
+  // ── Revisi Faktur Pembelian state ─────────────────────────────────────
+  var _pd = React.useState(null); var buyData = _pd[0]; var setBuyData = _pd[1];
+  var _pl = React.useState(false); var buyLoading = _pl[0]; var setBuyLoading = _pl[1];
+  var _pe = React.useState(null); var buyErr = _pe[0]; var setBuyErr = _pe[1];
+
   // ── Branch Audit state ────────────────────────────────────────────────
   var _bd = React.useState(null); var brData = _bd[0]; var setBrData = _bd[1];
   var _bl = React.useState(false); var brLoading = _bl[0]; var setBrLoading = _bl[1];
@@ -50282,6 +50287,18 @@ function RevisiKodePelangganPage() {
       .then(function(d) { if (d.error) throw new Error(d.error); setTaxData(d); })
       .catch(function(e) { setTaxErr(e.message); })
       .finally(function() { setTaxLoading(false); });
+  }
+
+  function loadBuyAudit(ent, force) {
+    var e = ent || entity;
+    if (e === 'group') { setBuyLoading(false); setBuyErr(null); setBuyData(null); return; } // Group tidak pakai PPN
+    setBuyLoading(true); setBuyErr(null); setBuyData(null);
+    var url = RKP_CONNECTOR + '/api/purchase-invoices/tax-audit' + (force ? '?refresh=1' : '');
+    fetch(url, { headers: { 'X-API-Key': RKP_API_KEY } })
+      .then(function(r) { return r.json(); })
+      .then(function(d) { if (d.error) throw new Error(d.error); setBuyData(d); })
+      .catch(function(e) { setBuyErr(e.message); })
+      .finally(function() { setBuyLoading(false); });
   }
 
   var _brPollRef = React.useRef(null);
@@ -50347,7 +50364,7 @@ function RevisiKodePelangganPage() {
   }
 
   React.useEffect(function() {
-    loadAudit('adl', false); loadCatAudit('adl', false); loadTaxAudit('adl', false); loadBranchAudit('adl', false);
+    loadAudit('adl', false); loadCatAudit('adl', false); loadTaxAudit('adl', false); loadBuyAudit('adl', false); loadBranchAudit('adl', false);
     return function() { if (_brPollRef.current) clearInterval(_brPollRef.current); };
   }, []);
 
@@ -50356,6 +50373,7 @@ function RevisiKodePelangganPage() {
     loadAudit(e, false);
     loadCatAudit(e, false);
     loadTaxAudit(e, false);
+    loadBuyAudit(e, false);
     loadBranchAudit(e, false);
   }
 
@@ -50790,6 +50808,62 @@ function RevisiKodePelangganPage() {
                         React.createElement('td', { style: { padding: '8px 12px', borderBottom: '1px solid var(--border)', fontSize: 11, color: '#dc2626' } },
                           extraIssues.map(function(iss, i) { return React.createElement('div', { key: i }, '• ', iss); })
                         )
+                      );
+                    })
+                  )
+                )
+              )
+        )
+      );
+    })(),
+
+    // SECTION 3B — Revisi Faktur Pembelian (barang stok tanpa PPN)
+    (function() {
+      if (entity === 'group') return null;
+      var rows = buyData ? (buyData.flagged || []) : [];
+      var sel = { padding: '8px 12px', borderBottom: '1px solid var(--border)', fontSize: 12, verticalAlign: 'top' };
+      return React.createElement('div', { style: { marginTop: 32 } },
+        React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 } },
+          React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, margin: 0, flex: 1 } }, '🛒 Revisi Faktur Pembelian'),
+          buyData && React.createElement('div', { style: { fontSize: 11, color: 'var(--text3)' } },
+            'dicek ' + new Date(buyData.cachedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+            ' · dari ', (buyData.total || 0).toLocaleString('id-ID'), ' faktur'
+          ),
+          React.createElement('button', {
+            onClick: function() { loadBuyAudit(entity, true); }, disabled: buyLoading,
+            style: { padding: '5px 11px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 7, fontSize: 12, cursor: 'pointer', color: 'var(--text1)' }
+          }, buyLoading ? '⏳' : '🔄 Refresh')
+        ),
+        buyLoading && React.createElement('div', { style: { padding: 40, textAlign: 'center', color: 'var(--text3)' } }, '⏳ Memeriksa faktur pembelian... (bisa beberapa menit)'),
+        buyErr && React.createElement('div', { style: { padding: 16, color: '#dc2626', background: '#fef2f2', borderRadius: 10, border: '1px solid #fca5a5', marginBottom: 16 } }, '⚠️ ', buyErr),
+        buyData && !buyLoading && React.createElement('div', { style: { background: 'var(--surface)', borderRadius: 12, border: '1px solid var(--border)', overflow: 'hidden' } },
+          React.createElement('div', { style: { padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+            React.createElement('span', { style: { fontSize: 14, fontWeight: 700 } }, '⚠️ Barang Dibeli Tanpa PPN'),
+            React.createElement('span', { style: { fontSize: 12, color: 'var(--text3)' } }, '— faktur ' + buyData.scanFrom + ' s/d ' + buyData.scanTo + ' · cocokkan dengan nota: kalau di nota ada PPN, centang PPN di faktur'),
+            React.createElement('span', { style: { marginLeft: 'auto', background: rows.length ? '#dc2626' : buyData.failed ? '#d97706' : '#16a34a', color: '#fff', borderRadius: 20, padding: '2px 12px', fontSize: 12, fontWeight: 700 } }, rows.length)
+          ),
+          buyData.failed > 0 && React.createElement('div', { style: { padding: '10px 16px', color: '#d97706', fontSize: 12 } }, '⚠️ ' + buyData.failed + ' faktur gagal dibaca dari Accurate, klik Refresh'),
+          rows.length === 0
+            ? React.createElement('div', { style: { padding: '20px 16px', color: 'var(--text3)', fontSize: 13 } }, !buyData.total ? 'Belum ada faktur yang diperiksa' : '✅ Tidak ada barang yang dibeli tanpa PPN')
+            : React.createElement('div', { style: { overflowX: 'auto' } },
+                React.createElement('table', { style: { width: '100%', borderCollapse: 'collapse', fontSize: 12 } },
+                  React.createElement('thead', null,
+                    React.createElement('tr', { style: { background: 'var(--bg)' } },
+                      ['No. Faktur Beli', 'Tgl', 'Pemasok', 'Barang tanpa PPN', 'Total Faktur', 'Catatan'].map(function(h) {
+                        return React.createElement('th', { key: h, style: { padding: '8px 12px', textAlign: 'left', borderBottom: '1px solid var(--border)' } }, h);
+                      })
+                    )
+                  ),
+                  React.createElement('tbody', null,
+                    rows.map(function(r) {
+                      return React.createElement('tr', { key: r.id },
+                        React.createElement('td', { style: Object.assign({ fontFamily: 'monospace', whiteSpace: 'nowrap' }, sel) }, r.number),
+                        React.createElement('td', { style: Object.assign({ whiteSpace: 'nowrap' }, sel) }, r.transDate),
+                        React.createElement('td', { style: sel }, r.vendor),
+                        React.createElement('td', { style: sel }, r.barang.join(', ')),
+                        React.createElement('td', { style: Object.assign({ whiteSpace: 'nowrap', textAlign: 'right' }, sel) }, Math.round(r.total).toLocaleString('id-ID')),
+                        React.createElement('td', { style: Object.assign({ color: '#dc2626' }, sel) },
+                          [r.biasaPpn && 'Pemasok ini di faktur lain pakai PPN', r.sebagian && 'Sebagian barang saja'].filter(Boolean).join(' · ') || '—')
                       );
                     })
                   )
