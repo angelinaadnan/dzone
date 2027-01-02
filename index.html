@@ -4947,10 +4947,14 @@ function App() {
     { id: 'cek_item_transfer', icon: '📦', label: 'Cek Item Transfer', _inSection: 'accurate' },
     { id: 'cek_no_invoice', icon: '🔢', label: 'Cek No Invoice', _inSection: 'accurate' },
     REVISI_INV_ITEM,
-  ] : (['admin', 'admin_online'].includes(role) || REVISI_INV_CABANG.includes(userName) ? [
+  ] : (['admin', 'admin_online', 'admin_pembelian'].includes(role) ? [
+    { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
+    { id: 'revisi_kode_pelanggan', icon: '🔧', label: 'Revisi Data Accurate', _inSection: 'accurate' },
+  ].concat(role === 'admin_pembelian' ? [] : [REVISI_INV_ITEM])
+  : (REVISI_INV_CABANG.includes(userName) ? [
     { id: '_section_accurate', icon: '', label: 'ACCURATE', _section: true },
     REVISI_INV_ITEM,
-  ] : []));
+  ] : [])));
   var _baseNav = (role === 'supervisor' && userName === 'Santo' ? [].concat(_toConsumableArray(ROLE_NAV[role]), [{
     id: 'branch_request',
     icon: '📦',
@@ -50226,6 +50230,9 @@ var RKP_API_KEY   = '';
 
 function RevisiKodePelangganPage() {
   var _e = React.useState('adl'); var entity = _e[0]; var setEntity = _e[1];
+  var _tab = React.useState('kode'); var tab = _tab[0]; var setTab = _tab[1];
+  var sudahRef = React.useRef({});          // tab yang datanya sudah diambil
+  var scanRef = React.useRef({ tax: 0, buy: 0 }); // nomor scan terbaru; jawaban scan lama diabaikan
 
   // ── Kode Pelanggan state ──────────────────────────────────────────────
   var _d = React.useState(null); var data = _d[0]; var setData = _d[1];
@@ -50277,28 +50284,34 @@ function RevisiKodePelangganPage() {
       .finally(function() { setCatLoading(false); });
   }
 
+  // Scan bisa lebih lama dari batas 100 detik Cloudflare, jadi server mengerjakannya di belakang (latar=1).
+  function pantauScan(kunci, dasar, force, setData, setErr, setLoading) {
+    var nomor = ++scanRef.current[kunci];
+    setLoading(true); setErr(null); setData(null);
+    function tanya(paksa) {
+      fetch(dasar + (paksa ? '&refresh=1' : ''), { headers: { 'X-API-Key': RKP_API_KEY } })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          if (nomor !== scanRef.current[kunci]) return;
+          if (d.error) throw new Error(d.error);
+          if (d.scanning) { setTimeout(function() { if (nomor === scanRef.current[kunci]) tanya(false); }, 8000); return; }
+          setData(d); setLoading(false);
+        })
+        .catch(function(e) { if (nomor === scanRef.current[kunci]) { setErr(e.message); setLoading(false); } });
+    }
+    tanya(force);
+  }
+
   function loadTaxAudit(ent, force) {
     var e = ent || entity;
-    if (e === 'group') { setTaxLoading(false); setTaxErr(null); setTaxData(null); return; } // Group tidak pakai PPN
-    setTaxLoading(true); setTaxErr(null); setTaxData(null);
-    var url = RKP_CONNECTOR + '/api/sales-invoices/tax-audit?entity=' + e + (force ? '&refresh=1' : '');
-    fetch(url, { headers: { 'X-API-Key': RKP_API_KEY } })
-      .then(function(r) { return r.json(); })
-      .then(function(d) { if (d.error) throw new Error(d.error); setTaxData(d); })
-      .catch(function(e) { setTaxErr(e.message); })
-      .finally(function() { setTaxLoading(false); });
+    if (e === 'group') return; // Group tidak pakai PPN
+    pantauScan('tax', RKP_CONNECTOR + '/api/sales-invoices/tax-audit?latar=1&entity=' + e, force, setTaxData, setTaxErr, setTaxLoading);
   }
 
   function loadBuyAudit(ent, force) {
     var e = ent || entity;
-    if (e === 'group') { setBuyLoading(false); setBuyErr(null); setBuyData(null); return; } // Group tidak pakai PPN
-    setBuyLoading(true); setBuyErr(null); setBuyData(null);
-    var url = RKP_CONNECTOR + '/api/purchase-invoices/tax-audit' + (force ? '?refresh=1' : '');
-    fetch(url, { headers: { 'X-API-Key': RKP_API_KEY } })
-      .then(function(r) { return r.json(); })
-      .then(function(d) { if (d.error) throw new Error(d.error); setBuyData(d); })
-      .catch(function(e) { setBuyErr(e.message); })
-      .finally(function() { setBuyLoading(false); });
+    if (e === 'group') return; // Group tidak pakai PPN
+    pantauScan('buy', RKP_CONNECTOR + '/api/purchase-invoices/tax-audit?latar=1', force, setBuyData, setBuyErr, setBuyLoading);
   }
 
   var _brPollRef = React.useRef(null);
@@ -50363,18 +50376,38 @@ function RevisiKodePelangganPage() {
     next();
   }
 
+  function muatTab(id, e) {
+    if (sudahRef.current[id]) return;
+    sudahRef.current[id] = true;
+    if (id === 'kode') loadAudit(e, false);
+    if (id === 'kategori') loadCatAudit(e, false);
+    if (id === 'penjualan') loadTaxAudit(e, false);
+    if (id === 'pembelian') loadBuyAudit(e, false);
+    if (id === 'cabang') loadBranchAudit(e, false);
+  }
+
+  function bukaTab(id) { setTab(id); muatTab(id, entity); }
+
   React.useEffect(function() {
-    loadAudit('adl', false); loadCatAudit('adl', false); loadTaxAudit('adl', false); loadBuyAudit('adl', false); loadBranchAudit('adl', false);
-    return function() { if (_brPollRef.current) clearInterval(_brPollRef.current); };
+    muatTab('kode', 'adl');
+    return function() {
+      scanRef.current.tax++; scanRef.current.buy++;
+      if (_brPollRef.current) clearInterval(_brPollRef.current);
+    };
   }, []);
 
   function switchEntity(e) {
+    if (e === entity) return;
     setEntity(e);
-    loadAudit(e, false);
-    loadCatAudit(e, false);
-    loadTaxAudit(e, false);
-    loadBuyAudit(e, false);
-    loadBranchAudit(e, false);
+    sudahRef.current = {};
+    scanRef.current.tax++; scanRef.current.buy++;
+    if (_brPollRef.current) { clearInterval(_brPollRef.current); _brPollRef.current = null; }
+    setData(null); setCatData(null); setTaxData(null); setBuyData(null); setBrData(null);
+    setLoading(false); setCatLoading(false); setTaxLoading(false); setBuyLoading(false); setBrLoading(false);
+    setErr(null); setCatErr(null); setTaxErr(null); setBuyErr(null); setBrErr(null);
+    var t = e === 'group' && (tab === 'penjualan' || tab === 'pembelian') ? 'kode' : tab;
+    setTab(t);
+    muatTab(t, e);
   }
 
   // ── Fix kode pelanggan ────────────────────────────────────────────────
@@ -50663,10 +50696,23 @@ function RevisiKodePelangganPage() {
       })
     ),
 
+    // ── Tab per jenis revisi (data diambil saat tab dibuka) ──
+    React.createElement('div', { style: { display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid var(--border)', marginBottom: 24 } },
+      [['kode', '👤 Kode Pelanggan'], ['kategori', '📦 Kategori Item'], ['penjualan', '🧾 Sales Invoice'], ['pembelian', '🛒 Faktur Pembelian'], ['cabang', '🏢 Branch Customer & Supplier']]
+        .filter(function(t) { return entity === 'adl' || (t[0] !== 'penjualan' && t[0] !== 'pembelian'); })
+        .map(function(t) {
+          var aktif = tab === t[0];
+          return React.createElement('button', {
+            key: t[0], onClick: function() { bukaTab(t[0]); },
+            style: { padding: '9px 14px', background: 'none', border: 'none', borderBottom: aktif ? '3px solid #2563eb' : '3px solid transparent', color: aktif ? 'var(--text1)' : 'var(--text3)', fontWeight: aktif ? 700 : 500, fontSize: 13, cursor: 'pointer' }
+          }, t[1]);
+        })
+    ),
+
     // ══════════════════════════════════════════════════════════════════
     // SECTION 1 — Revisi Kode Pelanggan
     // ══════════════════════════════════════════════════════════════════
-    React.createElement('div', { style: { marginBottom: 32 } },
+    tab === 'kode' && React.createElement('div', null,
       React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 } },
         React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, margin: 0, flex: 1 } }, '👤 Revisi Kode Pelanggan'),
         data && React.createElement('div', { style: { fontSize: 11, color: 'var(--text3)' } }, data.cachedAt ? new Date(data.cachedAt).toLocaleString('id-ID') : '—'),
@@ -50711,7 +50757,7 @@ function RevisiKodePelangganPage() {
     // ══════════════════════════════════════════════════════════════════
     // SECTION 2 — Revisi Kategori Item
     // ══════════════════════════════════════════════════════════════════
-    React.createElement('div', null,
+    tab === 'kategori' && React.createElement('div', null,
       React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 } },
         React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, margin: 0, flex: 1 } }, '📦 Revisi Kategori Item'),
         catData && React.createElement('div', { style: { fontSize: 11, color: 'var(--text3)' } }, catData.cached !== undefined ? (catData.cached ? 'cache' : 'fresh') : ''),
@@ -50742,10 +50788,10 @@ function RevisiKodePelangganPage() {
     // SECTION 3 — Revisi Sales Invoice (PPN Compliance)
     // ══════════════════════════════════════════════════════════════════
     (function() {
-      if (entity === 'group') return null;
+      if (entity === 'group' || tab !== 'penjualan') return null;
       var flagged = taxData ? (taxData.flagged || []) : [];
       var total   = taxData ? (taxData.total || 0) : 0;
-      return React.createElement('div', { style: { marginTop: 32 } },
+      return React.createElement('div', null,
         React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 } },
           React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, margin: 0, flex: 1 } }, '🧾 Revisi Sales Invoice'),
           taxData && React.createElement('div', { style: { fontSize: 11, color: 'var(--text3)' } },
@@ -50760,7 +50806,7 @@ function RevisiKodePelangganPage() {
 
         taxLoading && React.createElement('div', { style: { padding: 40, textAlign: 'center', color: 'var(--text3)' } },
           React.createElement('div', null, '⏳ Memeriksa faktur penjualan...'),
-          React.createElement('div', { style: { fontSize: 11, marginTop: 8 } }, 'Proses ini memerlukan ~30–60 detik')
+          React.createElement('div', { style: { fontSize: 11, marginTop: 8 } }, 'Bisa beberapa menit kalau fakturnya banyak')
         ),
 
         taxErr && React.createElement('div', { style: { padding: 16, color: '#dc2626', background: '#fef2f2', borderRadius: 10, border: '1px solid #fca5a5', marginBottom: 16 } }, '⚠️ ', taxErr),
@@ -50819,10 +50865,10 @@ function RevisiKodePelangganPage() {
 
     // SECTION 3B — Revisi Faktur Pembelian (barang stok tanpa PPN)
     (function() {
-      if (entity === 'group') return null;
+      if (entity === 'group' || tab !== 'pembelian') return null;
       var rows = buyData ? (buyData.flagged || []) : [];
       var sel = { padding: '8px 12px', borderBottom: '1px solid var(--border)', fontSize: 12, verticalAlign: 'top' };
-      return React.createElement('div', { style: { marginTop: 32 } },
+      return React.createElement('div', null,
         React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 } },
           React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, margin: 0, flex: 1 } }, '🛒 Revisi Faktur Pembelian'),
           buyData && React.createElement('div', { style: { fontSize: 11, color: 'var(--text3)' } },
@@ -50877,10 +50923,11 @@ function RevisiKodePelangganPage() {
     // SECTION 4 — Revisi Branch Customer & Supplier
     // ══════════════════════════════════════════════════════════════════
     (function() {
+      if (tab !== 'cabang') return null;
       var brCustomers = brData ? (brData.customers || []) : [];
       var brVendors   = brData ? (brData.vendors   || []) : [];
       var scanning    = brData ? !!brData.scanning : false;
-      return React.createElement('div', { style: { marginTop: 32 } },
+      return React.createElement('div', null,
         React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 } },
           React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, margin: 0, flex: 1 } }, '🏢 Revisi Branch Customer & Supplier'),
           brData && !scanning && React.createElement('div', { style: { fontSize: 11, color: 'var(--text3)' } },
